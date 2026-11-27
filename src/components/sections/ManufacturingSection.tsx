@@ -101,7 +101,7 @@ export function ManufacturingSection() {
         >
           {/* intro panel */}
           <div className={horizontal ? 'w-[38vw] shrink-0' : ''}>
-            <p className="eyebrow !text-ember">04 — The journey</p>
+            <p className="eyebrow !text-ember">04 — Manufacturing process</p>
             <RevealText
               className="display mt-5 text-[clamp(3rem,7vw,8rem)] text-ink"
               lines={[

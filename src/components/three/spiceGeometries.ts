@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { SpiceKind } from '../../data/products'
 import { noise3, seeded } from '../../lib/math'
 
@@ -165,6 +166,100 @@ function cardamomGeometry() {
   )
 }
 
+function ridgedSeed(length: number, radius: number, bend: number, ridges: number) {
+  const g = bentLathe(
+    length,
+    (t) => radius * Math.pow(Math.sin(t * Math.PI), 0.75) + 0.002,
+    bend,
+    24,
+    24,
+    (t, a) => 0.14 * Math.pow(Math.abs(Math.cos(a * ridges * 0.5)), 2) * Math.sin(t * Math.PI) - 0.05,
+  )
+  return g
+}
+
+function mustardGeometry() {
+  const geo = new THREE.IcosahedronGeometry(0.034, 3)
+  const pos = geo.attributes.position as THREE.BufferAttribute
+  const v = new THREE.Vector3()
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i)
+    v.multiplyScalar(1 + noise3(v.x * 90, v.y * 90, v.z * 90) * 0.05)
+    pos.setXYZ(i, v.x, v.y, v.z)
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+
+function fenugreekGeometry() {
+  // small, blocky, rounded-rectangular seed with a groove
+  const geo = new THREE.BoxGeometry(0.07, 0.048, 0.036, 6, 6, 6)
+  const pos = geo.attributes.position as THREE.BufferAttribute
+  const v = new THREE.Vector3()
+  const n = new THREE.Vector3()
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i)
+    n.copy(v).normalize().multiplyScalar(0.04)
+    v.lerp(n.multiply(new THREE.Vector3(1.0, 0.68, 0.5)), 0.45)
+    if (v.z > 0 && Math.abs(v.x + 0.008) < 0.006) v.z -= 0.004
+    pos.setXYZ(i, v.x, v.y, v.z)
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+
+function cloveStemGeometry() {
+  return bentLathe(0.5, (t) => 0.026 - t * 0.008 + 0.002 * Math.sin(t * 30), 0.06, 20, 12)
+}
+
+function cloveHeadGeometry() {
+  const parts: THREE.BufferGeometry[] = []
+  const bud = new THREE.SphereGeometry(0.048, 16, 12)
+  bud.translate(0, 0.3, 0)
+  parts.push(bud)
+  for (let i = 0; i < 4; i++) {
+    const sepal = new THREE.ConeGeometry(0.022, 0.08, 8)
+    sepal.translate(0, 0.04, 0)
+    sepal.rotateZ(0.55)
+    sepal.rotateY((i / 4) * Math.PI * 2)
+    sepal.translate(0, 0.245, 0)
+    parts.push(sepal)
+  }
+  const merged = mergeGeometries(parts.map((p) => p.toNonIndexed()))!
+  merged.computeVertexNormals()
+  return merged
+}
+
+function gingerGeometry() {
+  const knobs = [0.2, 0.45, 0.7]
+  const main = bentLathe(
+    0.85,
+    (t) => {
+      let r = 0.12 + 0.02 * Math.sin(t * 9)
+      for (const k of knobs) r += 0.03 * Math.exp(-Math.pow((t - k) * 18, 2))
+      const ends = Math.min(1, Math.sin(Math.min(1, t * 6) * Math.PI * 0.5), Math.sin(Math.min(1, (1 - t) * 5) * Math.PI * 0.5))
+      return r * (0.4 + 0.6 * ends)
+    },
+    0.1,
+    56,
+    24,
+    (t, a) => 0.12 * noise3(t * 7, Math.cos(a) * 2, Math.sin(a) * 2),
+  )
+  const branch = bentLathe(
+    0.42,
+    (t) => 0.085 * Math.min(1, Math.sin(Math.min(1, t * 5) * Math.PI * 0.5), Math.sin(Math.min(1, (1 - t) * 4) * Math.PI * 0.5)) + 0.01,
+    0.2,
+    32,
+    20,
+    (t, a) => 0.12 * noise3(t * 6 + 4, Math.cos(a) * 2, Math.sin(a) * 2),
+  )
+  branch.rotateZ(-0.9)
+  branch.translate(0.16, 0.05, 0.02)
+  const merged = mergeGeometries([main.toNonIndexed(), branch.toNonIndexed()])!
+  merged.computeVertexNormals()
+  return merged
+}
+
 export interface SpiceAsset {
   parts: { geometry: THREE.BufferGeometry; material: THREE.Material }[]
   /** Scale used when the spice floats around the jar. */
@@ -192,7 +287,7 @@ export function getSpiceAssets(): Record<SpiceKind, SpiceAsset> {
       parts: [{ geometry: turmericGeometry(), material: std({ color: '#b8742b', roughness: 0.78, sheen: 0.6, sheenColor: new THREE.Color('#ffb347') }) }],
     },
     coriander: {
-      floatScale: 2.2,
+      floatScale: 1.5,
       parts: [{ geometry: corianderGeometry(), material: std({ color: '#9c7f48', roughness: 0.8 }) }],
     },
     pepper: {
@@ -207,6 +302,33 @@ export function getSpiceAssets(): Record<SpiceKind, SpiceAsset> {
       floatScale: 1.05,
       parts: [{ geometry: cardamomGeometry(), material: std({ color: '#5f7a2e', roughness: 0.65, sheen: 0.3, sheenColor: new THREE.Color('#b8d080') }) }],
     },
+    cumin: {
+      floatScale: 2.4,
+      parts: [{ geometry: ridgedSeed(0.22, 0.034, 0.18, 9), material: std({ color: '#7a5a32', roughness: 0.8 }) }],
+    },
+    fennel: {
+      floatScale: 2.2,
+      parts: [{ geometry: ridgedSeed(0.25, 0.046, 0.12, 10), material: std({ color: '#8f9a52', roughness: 0.75, sheen: 0.3, sheenColor: new THREE.Color('#d8e0a0') }) }],
+    },
+    mustard: {
+      floatScale: 3,
+      parts: [{ geometry: mustardGeometry(), material: std({ color: '#3b1d12', roughness: 0.45, clearcoat: 0.5 }) }],
+    },
+    fenugreek: {
+      floatScale: 2.8,
+      parts: [{ geometry: fenugreekGeometry(), material: std({ color: '#c4943a', roughness: 0.6 }) }],
+    },
+    clove: {
+      floatScale: 1.5,
+      parts: [
+        { geometry: cloveStemGeometry(), material: std({ color: '#4a2414', roughness: 0.85 }) },
+        { geometry: cloveHeadGeometry(), material: std({ color: '#5a2c18', roughness: 0.8 }) },
+      ],
+    },
+    ginger: {
+      floatScale: 0.9,
+      parts: [{ geometry: gingerGeometry(), material: std({ color: '#c9ad78', roughness: 0.9, sheen: 0.4, sheenColor: new THREE.Color('#f0dcaa') }) }],
+    },
   }
-  return cache
+  return cache as Record<SpiceKind, SpiceAsset>
 }

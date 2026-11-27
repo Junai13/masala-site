@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { useEffect, useRef } from 'react'
-import { LeafMark } from './Logo'
+import { Emblem } from './Logo'
 
 /**
  * Opening curtain. Counts up while fonts and the 3D scene warm up, then
@@ -49,14 +49,14 @@ export function Loader({ ready, onDone }: { ready: boolean; onDone: () => void }
   }, [ready, onDone])
 
   return (
-    <div ref={root} className="fixed inset-0 z-[90]" role="status" aria-live="polite" aria-label="Loading J.J Cravora">
+    <div ref={root} className="fixed inset-0 z-[90]" role="status" aria-live="polite" aria-label="Loading 12 SPICES">
       <div className="loader-top absolute inset-x-0 top-0 h-1/2 bg-coal" />
       <div className="loader-bottom absolute inset-x-0 bottom-0 h-1/2 bg-coal" />
       <div className="loader-content absolute inset-0 flex flex-col items-center justify-center gap-6">
-        <LeafMark className="h-12 w-14 animate-pulse" />
+        <Emblem className="h-20 w-20" animated />
         <div className="text-center">
-          <p className="font-brand text-xs tracking-[0.5em] text-gold">J.J</p>
-          <p className="font-brand text-3xl tracking-[0.2em] gold-text sm:text-4xl">CRAVORA</p>
+          <p className="font-brand text-3xl tracking-[0.3em] gold-text sm:text-4xl">12 SPICES</p>
+          <p className="mt-2 text-[0.6rem] font-bold tracking-[0.35em] text-cream/50">MASALA &amp; WHOLE SPICES</p>
         </div>
         <div className="mt-4 h-px w-48 overflow-hidden bg-cream/10">
           <div ref={bar} className="h-full origin-left scale-x-0 bg-gradient-to-r from-ember to-gold-soft" />

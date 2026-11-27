@@ -1,8 +1,10 @@
-# J.J Cravora — Cinematic 3D Spice Website
+# 12 SPICES — Masala & Whole Spices
 
-An immersive, scroll-driven 3D brand site for J.J Cravora spices. One jar is the main character from start to finish. It reveals itself, opens, pours its powder into a spice landscape, changes product on demand, and comes back for the finale.
+**Authentic Flavours. Extraordinary Taste.**
 
-**Stack:** React 19 · TypeScript · Vite · Three.js / React Three Fiber / Drei · GSAP + ScrollTrigger · Lenis · Tailwind CSS v4
+The 12 SPICES brand website is a multi-page React site built around one signature 3D jar. It includes a cinematic home film, interactive product presentations, a shop with cart and checkout, and a contact page.
+
+**Stack:** React 19 · TypeScript · Vite · React Router · Three.js / React Three Fiber / Drei · GSAP + ScrollTrigger · Lenis · Tailwind CSS v4
 
 ## Run it
 
@@ -14,53 +16,67 @@ npm run preview    # serve the production build
 npm run lint       # oxlint
 ```
 
-Requires Node 20+.
+On Windows PowerShell, if `npm` is blocked by the execution policy, use `npm.cmd run dev`.
+
+## Pages
+
+| Route | Page |
+| --- | --- |
+| `/` | **Home.** Hero powder-cloud transitions, then the brand intro (scroll-driven pour into spice dunes), featured spices, signature blends, dishes, and a shop CTA |
+| `/about` | **About Us.** Brand story, our journey, quality & sourcing (3D whole spices), manufacturing process, our commitment |
+| `/spices` | **Our Spices.** All 12 spices, each with a live 3D jar, details and a studio-shot gallery (`?item=cumin` links straight to one) |
+| `/blends` | **Our Blend.** The 6 signature masalas, presented the same way, plus the dish each blend is made for |
+| `/shop` | **Shop Now.** Catalogue with category and form filters, search and sorting |
+| `/shop/:id` | **Product detail.** 3D view and three studio images, pack sizes, quantity, add to cart or buy now |
+| `/cart`, `/checkout` | Cart (saved in the browser) and checkout |
+| `/contact` | **Contact.** Form, address, email and phone, a map placeholder, social links |
 
 ## Before going live: replace the placeholders
 
-Edit **`src/data/company.ts`**. The email (`hello@example.com`), phone (`+91 00000 00000`), address, hours and social links are placeholders. Any field left as an empty string is hidden.
-
-Other content lives in `src/data/`:
-
-| File | What it controls |
-| --- | --- |
-| `products.ts` | The 8 products: label text, powder colours, description, flavour notes, pairings, garnish, net weight |
-| `ingredients.ts` | Section 5 whole-spice close-ups |
-| `content.ts` | Process steps, "Why choose us" pillars, dishes, nav links |
-
-The site makes no certifications, statistics or awards claims. Add them only where they are genuine.
+1. **`src/data/company.ts`**: email (`hello@example.com`), phone, address, socials, shipping rules, and optionally `mapEmbedUrl` (paste a Google Maps "Embed a map" iframe `src` to show a live map).
+2. **`src/data/products.ts`**: ⚠️ the **prices and pack sizes are samples**. Set your real ones in each product's `sizes`.
+3. **`src/pages/AboutPage.tsx`**: the "Our journey" chapters are brand philosophy, not company history. Replace them with your real milestones.
+4. **Payments:** `src/lib/checkout.ts` is the integration point. `placeOrder` currently opens the customer's email app with the full order addressed to `company.email`, so orders reach you without a backend. Replace it with a call to your server and payment gateway (Razorpay, Stripe, PayU…).
 
 ## How it works
 
 ```
 src/
-  App.tsx                      loader → intro choreography, WebGL detection & fallback
-  lib/scene.ts                 scroll "director": per-section enter/progress/exit (no React renders)
-  lib/smoothScroll.ts          Lenis ↔ GSAP ticker ↔ ScrollTrigger wiring
-  lib/productStore.ts          selected product (useSyncExternalStore)
-  components/three/            ONE fixed WebGL canvas for the whole page (lazy-loaded chunk)
-    CinematicScrollScene.tsx   canvas, studio lights, camera rig, pauses rendering when off-screen
-    SpiceBottle3D.tsx          procedural jar + pose system (hero → story → showcase → finale), reflection
-    labelTexture.ts            the jar label painted on canvas (colour + gold-foil metalness map)
-    PowderBurst.tsx            scroll-scrubbed GPU powder pour + layered spice dunes
-    FloatingSpices.tsx         whole spices orbiting the jar, swapped per product
-    IngredientStage.tsx        Section 5 vertical 3D spice carousel
-    spiceGeometries.ts         procedural chilli, turmeric, coriander, pepper, cinnamon, cardamom
-  components/sections/         the nine DOM sections
-  components/ui/               navbar, loader, cursor, magnetic buttons, text reveals
+  App.tsx                       loader, routes, page transitions, mounts the 3D film on / and /about
+  pages/                        Home, About, Spices, Blends, Shop, Product, Cart, Checkout, Contact, 404
+  data/                         products (18), company, content, hero effects, ingredients
+  lib/
+    scene.ts                    scroll "director": per-section enter/progress/exit (no React renders)
+    cart.ts / checkout.ts       cart store (localStorage) and order hand-off
+  components/three/
+    jarParts.ts, BottleMeshes   the single 12 SPICES jar: geometry, materials, label, fills
+    labelTexture.ts             the jar label painted on canvas (colour + gold-foil metalness)
+    CinematicScrollScene.tsx    fixed full-page canvas for the home film / about ingredients
+    SpiceBottle3D.tsx           jar poses: hero → pour → featured (left) → blends (right) → finale
+    heroDirector.ts             hero choreography: hold → open → pour → cloud → emerge
+    HeroPowderCloud.tsx         GPU powder (grains, dust, fragments, cloud puffs), 5 flow patterns
+    PowderBurst.tsx             scroll-scrubbed pour + spice dunes
+    ProductViewer3D.tsx         interactive jar for product pages (drag, garnish, powder puff)
+    studioCore.ts               offscreen "photo studio": renders product images from the 3D jar
+    spiceGeometries.ts          procedural chilli, turmeric, coriander, pepper, cumin, mustard,
+                                cardamom, cinnamon, cloves, fennel, fenugreek, dry ginger
 ```
 
-- **Layering:** the canvas is `fixed` at `z-10` with `pointer-events: none`. Section backgrounds sit below it, so the jar floats in front of the giant hero headline, and section content sits above it at `z-20`. Opaque sections (journey, why us, dishes, contact) cover the canvas, and rendering pauses while nothing 3D is visible.
-- **Powder pour:** every grain's position is a pure function of scroll progress, computed in the vertex shader. Scrolling back up rewinds it exactly, at no CPU cost.
-- **No external 3D assets:** everything is procedural, so there is nothing heavy to download.
+- **One jar identity everywhere:** the scroll film, product viewers and catalogue images all use the same geometry, label and materials. Seeds and whole spices get a seed-textured fill instead of powder.
+- **Product images are rendered, not downloaded.** The studio renders each product at three angles (front, three-quarter, back label) with its own spices, on demand, and caches them. If you get real product photography later, replace `ProductShot` with `<img>` tags.
+- **No external 3D assets:** everything is procedural.
+
+## Deploying
+
+This is a single-page app with client-side routing, so the host must serve `index.html` for every route. Both config files are already included:
+
+- Netlify: `public/_redirects`
+- Vercel: `vercel.json`
 
 ## Performance & accessibility
 
-- Quality tiers (desktop / mobile / low-power) control particle counts, reflection and maximum DPR. Drei's `PerformanceMonitor` lowers DPR adaptively.
-- `prefers-reduced-motion` turns off Lenis, the custom cursor, idle motion and long intros. All content stays reachable.
-- If WebGL is unavailable or fails, the hero shows the product photograph (`public/images/jj-cravora-chilli-powder.png`).
-- Keyboard: skip link, focus styles, arrow-key product tabs, and Escape closes the mobile menu.
-
-## Contact form
-
-There's no backend yet. The form validates its fields, then opens the visitor's email app with the enquiry filled in, addressed to `company.email`. To use a form service instead, replace the `onSubmit` handler in `src/components/sections/ContactSection.tsx`.
+- three.js, the 3D film, the product viewer and the photo studio are lazy-loaded. Rendering pauses whenever nothing 3D is on screen.
+- Quality tiers (desktop / mobile / low-power) set particle counts and DPR, and Drei's `PerformanceMonitor` lowers DPR adaptively.
+- `prefers-reduced-motion` turns off smooth scrolling, the custom cursor, auto-playing hero transitions and long animations.
+- Without WebGL, every product falls back to an SVG jar illustration.
+- Keyboard: skip link, visible focus, arrow-key tabs, Escape closes the menu and the cart. Forms have labelled fields and inline errors.

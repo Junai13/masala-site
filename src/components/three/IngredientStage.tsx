@@ -53,8 +53,7 @@ function composition(kind: SpiceKind): Placement[] {
           scale: 1.6 + rnd() * 0.4,
         }
       })
-    case 'coriander':
-    case 'pepper':
+    default:
       return Array.from({ length: 110 }, () => {
         // a loose, slowly orbiting galaxy of seeds
         const a = rnd() * Math.PI * 2
@@ -88,7 +87,7 @@ function InstancedSeeds({ kind, placements }: { kind: SpiceKind; placements: Pla
 function Composition({ kind }: { kind: SpiceKind }) {
   const placements = useMemo(() => composition(kind), [kind])
   const asset = getSpiceAssets()[kind]
-  if (kind === 'coriander' || kind === 'pepper') return <InstancedSeeds kind={kind} placements={placements} />
+  if (placements.length > 20 && asset.parts.length === 1) return <InstancedSeeds kind={kind} placements={placements} />
   return (
     <>
       {placements.map((p, i) => (

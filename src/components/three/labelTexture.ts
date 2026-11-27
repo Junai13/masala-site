@@ -3,7 +3,7 @@ import type { Product } from '../../data/products'
 import { seeded } from '../../lib/math'
 
 /**
- * Procedurally paints the J.J Cravora jar label (modelled on the real pack:
+ * Procedurally paints the 12 SPICES jar label (modelled on the real pack:
  * black wrap, gold swooshes, Cinzel wordmark, two-tone product name, bowl of
  * powder, veg mark, net weight).
  *
@@ -114,23 +114,35 @@ function swooshes(ctx: CanvasRenderingContext2D, p: Paint) {
   ctx.fillRect(0, LABEL_H - 8, LABEL_W, 8)
 }
 
-function leafMark(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number, p: Paint, mode: Mode) {
-  const leaf = (rot: number, fill: string | CanvasGradient, scale = 1) => {
+/** 12 SPICES emblem: a ring of twelve seeds around a gold "12". */
+function twelveMark(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, p: Paint) {
+  ctx.save()
+  ctx.strokeStyle = p.gold(ctx, cy - r, cy + r)
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.fillStyle = p.gold(ctx, cy - r, cy + r)
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2
     ctx.save()
-    ctx.translate(cx, cy + 22 * s)
-    ctx.rotate(rot)
-    ctx.scale(scale, scale)
-    ctx.fillStyle = fill
+    ctx.translate(cx + Math.cos(a) * (r + 14), cy + Math.sin(a) * (r + 14))
+    ctx.rotate(a + Math.PI / 2)
     ctx.beginPath()
-    ctx.moveTo(0, 0)
-    ctx.bezierCurveTo(-22 * s, -18 * s, -18 * s, -48 * s, 0, -62 * s)
-    ctx.bezierCurveTo(18 * s, -48 * s, 22 * s, -18 * s, 0, 0)
+    ctx.ellipse(0, 0, 4.5, 8, 0, 0, Math.PI * 2)
     ctx.fill()
     ctx.restore()
   }
-  leaf(-0.85, p.gold(ctx, cy - 40, cy + 30))
-  leaf(0.85, p.gold(ctx, cy - 40, cy + 30))
-  leaf(0, mode === 'metal' ? '#000' : p.green, 0.9)
+  ctx.font = `700 ${Math.round(r * 1.12)}px Cinzel, Georgia, serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('12', cx, cy + r * 0.06)
+  ctx.restore()
+}
+
+function spaced(ctx: CanvasRenderingContext2D, px: number) {
+  const c = ctx as CanvasRenderingContext2D & { letterSpacing?: string }
+  if ('letterSpacing' in c) c.letterSpacing = `${px}px`
 }
 
 function bowl(ctx: CanvasRenderingContext2D, cx: number, cy: number, product: Product, mode: Mode, p: Paint) {
@@ -232,21 +244,24 @@ function frontPanel(ctx: CanvasRenderingContext2D, product: Product, mode: Mode,
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
 
-  leafMark(ctx, cx, 78, 0.95, p, mode)
+  twelveMark(ctx, cx, 100, 46, p)
 
-  ctx.fillStyle = p.gold(ctx, 120, 170)
-  ctx.font = '600 58px Cinzel, Georgia, serif'
-  ctx.fillText('J.J', cx, 168)
-  ctx.fillStyle = p.gold(ctx, 180, 255)
-  ctx.font = '600 96px Cinzel, Georgia, serif'
-  ctx.fillText('CRAVORA', cx, 252)
+  ctx.fillStyle = p.gold(ctx, 180, 245)
+  ctx.font = '600 76px Cinzel, Georgia, serif'
+  spaced(ctx, 10)
+  ctx.fillText('SPICES', cx + 5, 228)
+  ctx.font = '700 18px Manrope, Arial, sans-serif'
+  spaced(ctx, 6)
+  ctx.fillStyle = p.cream
+  ctx.fillText('MASALA & WHOLE SPICES', cx + 3, 258)
+  spaced(ctx, 0)
 
   // underline arc
   ctx.strokeStyle = p.gold(ctx, 260, 290)
   ctx.lineWidth = 4
   ctx.beginPath()
-  ctx.moveTo(cx - 190, 268)
-  ctx.quadraticCurveTo(cx, 300, cx + 190, 268)
+  ctx.moveTo(cx - 190, 276)
+  ctx.quadraticCurveTo(cx, 304, cx + 190, 276)
   ctx.stroke()
 
   // product name
@@ -257,9 +272,9 @@ function frontPanel(ctx: CanvasRenderingContext2D, product: Product, mode: Mode,
   ctx.fillStyle = p.gold(ctx, 390, 460)
   ctx.fillText(product.line2, cx, 456)
 
-  ctx.font = '600 30px Manrope, Arial, sans-serif'
+  ctx.font = '600 25px Manrope, Arial, sans-serif'
   ctx.fillStyle = p.cream
-  ctx.fillText('Pure Spice. Real Taste.', cx, 506)
+  ctx.fillText('Authentic Flavours. Extraordinary Taste.', cx, 506)
 
   ctx.strokeStyle = p.gold(ctx, 520, 530)
   ctx.lineWidth = 3
@@ -276,14 +291,14 @@ function frontPanel(ctx: CanvasRenderingContext2D, product: Product, mode: Mode,
   ctx.font = '700 26px Manrope, Arial, sans-serif'
   ctx.fillText('Net Wt.', cx + 330, 612)
   ctx.font = '700 40px Manrope, Arial, sans-serif'
-  ctx.fillText(product.netWeight, cx + 330, 656)
+  ctx.fillText(product.sizes[0].label, cx + 330, 656)
 }
 
 function backPanel(ctx: CanvasRenderingContext2D, cx: number, product: Product, p: Paint) {
   ctx.textAlign = 'center'
   ctx.fillStyle = p.gold(ctx, 110, 170)
   ctx.font = '600 46px Cinzel, Georgia, serif'
-  ctx.fillText('J.J CRAVORA', cx, 150)
+  ctx.fillText('12 SPICES', cx, 150)
   ctx.fillStyle = p.cream
   ctx.font = '700 54px "Cormorant Garamond", Georgia, serif'
   ctx.fillText(product.name.toUpperCase(), cx, 240)
@@ -310,7 +325,7 @@ function sidePanels(ctx: CanvasRenderingContext2D, p: Paint) {
     ctx.fillStyle = p.gold(ctx, -20, 20)
     ctx.font = '600 26px Cinzel, Georgia, serif'
     ctx.textAlign = 'center'
-    ctx.fillText('FROM THE HEART OF SPICES', 0, -18)
+    ctx.fillText('AUTHENTIC FLAVOURS', 0, -18)
     ctx.restore()
   }
 }

@@ -1,10 +1,17 @@
 import { useGSAP } from '@gsap/react'
 import { gsap } from 'gsap'
 import { useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { company } from '../../data/company'
+import { fallbackFx, heroFx } from '../../data/heroFx'
+import { products } from '../../data/products'
+import { useProductIndex } from '../../lib/productStore'
 import { scene } from '../../lib/scene'
 import { scrollToTarget } from '../../lib/smoothScroll'
 import { MagneticButton } from '../ui/MagneticButton'
+import { JarIllustration } from '../ui/JarIllustration'
 import { RevealText } from '../ui/RevealText'
+import { HeroProductCaption } from './HeroProductCaption'
 
 /**
  * Section 1 — cinematic intro. The giant headline sits *behind* the WebGL
@@ -13,6 +20,9 @@ import { RevealText } from '../ui/RevealText'
  */
 export function HeroSection({ ready, fallback }: { ready: boolean; fallback?: boolean }) {
   const root = useRef<HTMLElement>(null)
+  const navigate = useNavigate()
+  const index = useProductIndex()
+  const atmosphere = (heroFx[products[index].id] ?? fallbackFx).atmosphere
 
   useGSAP(
     () => {
@@ -51,6 +61,12 @@ export function HeroSection({ ready, fallback }: { ready: boolean; fallback?: bo
     >
       {/* warm backdrop */}
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_45%,#3b1a09_0%,#1a0c05_45%,#0b0806_80%)]" />
+      {/* atmosphere tint — shifts with each product as the powder cloud passes */}
+      <div
+        aria-hidden
+        className="absolute inset-0 opacity-70 transition-[background] duration-[1800ms] ease-out"
+        style={{ background: `radial-gradient(ellipse 55% 50% at 50% 48%, ${atmosphere}55, transparent 72%)` }}
+      />
       <div aria-hidden className="hero-beam beam absolute -top-[10%] left-1/2 h-[110%] w-[140%] -translate-x-1/2 origin-top opacity-0" />
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-coal to-transparent" />
 
@@ -78,21 +94,18 @@ export function HeroSection({ ready, fallback }: { ready: boolean; fallback?: bo
 
       {fallback && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-          <img
-            src="/images/jj-cravora-chilli-powder.png"
-            alt="J.J Cravora Chilli Powder jar surrounded by flying red chillies"
-            className="h-[62svh] w-auto rounded-2xl object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.6)]"
-            loading="eager"
-          />
+          <JarIllustration product={products[index]} className="h-[52svh] w-auto drop-shadow-[0_30px_60px_rgba(0,0,0,0.6)]" />
         </div>
       )}
+
+      {!fallback && <HeroProductCaption />}
 
       {/* foreground UI */}
       <div className="hero-ui relative z-20 mt-auto grid gap-5 px-5 pb-7 md:gap-8 sm:px-8 md:grid-cols-[1fr_auto_1fr] md:items-end lg:px-12 lg:pb-12">
         <div className="hero-fade max-w-sm opacity-0">
-          <p className="eyebrow mb-3">J.J Cravora · Pure Spice. Real Taste.</p>
+          <p className="eyebrow mb-3">{company.name} · {company.category}</p>
           <p className="text-[0.95rem] leading-relaxed text-cream/80">
-            Authentic flavours. Extraordinary aromas. Crafted for unforgettable cooking.
+            {company.tagline} Pure single spices and signature masalas, crafted for unforgettable cooking.
           </p>
         </div>
 
@@ -108,9 +121,9 @@ export function HeroSection({ ready, fallback }: { ready: boolean; fallback?: bo
         </button>
 
         <div className="hero-fade flex flex-wrap gap-3 opacity-0 md:justify-end">
-          <MagneticButton onClick={() => scrollToTarget('#products')}>Explore our spices</MagneticButton>
-          <MagneticButton variant="ghost" onClick={() => scrollToTarget('#story')}>
-            Discover our story
+          <MagneticButton onClick={() => navigate('/shop')}>Shop now</MagneticButton>
+          <MagneticButton variant="ghost" onClick={() => navigate('/spices')}>
+            Explore our spices
           </MagneticButton>
         </div>
       </div>

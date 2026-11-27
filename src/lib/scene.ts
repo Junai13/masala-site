@@ -9,6 +9,7 @@ export const SECTION_ORDER = [
   'hero',
   'story',
   'products',
+  'blends',
   'process',
   'ingredients',
   'why',
@@ -54,6 +55,8 @@ export const scene = {
   reducedMotion: false,
   isMobile: false,
   isTouch: false,
+  /** Which 3D film is mounted: the home jar film, the about-page ingredient stage, or none. */
+  mode: 'none' as 'home' | 'about' | 'none',
 }
 
 type Listener = () => void
@@ -69,6 +72,11 @@ export function subscribeScroll(fn: Listener) {
 export function measureSections() {
   if (typeof document === 'undefined') return
   scene.vh = window.innerHeight
+  // sections that are not on the current page sit 'infinitely' far below
+  for (const k of SECTION_ORDER) {
+    scene.sections[k].top = 1e9
+    scene.sections[k].height = 1
+  }
   document.querySelectorAll<HTMLElement>('[data-section]').forEach((el) => {
     const key = el.dataset.section as SectionKey
     const s = scene.sections[key]

@@ -1,9 +1,10 @@
-import { scrollToTarget } from '../../lib/smoothScroll'
+import { useNavigate } from 'react-router-dom'
 import { MagneticButton } from '../ui/MagneticButton'
 import { RevealText } from '../ui/RevealText'
 
 /** Section 8 — the jar returns to centre stage, wrapped in glowing spice. */
 export function FinalCTA() {
+  const navigate = useNavigate()
   return (
     <section
       id="final"
@@ -29,9 +30,9 @@ export function FinalCTA() {
           ]}
         />
         <div className="flex flex-wrap justify-center gap-3">
-          <MagneticButton onClick={() => scrollToTarget('#products')}>Explore products</MagneticButton>
-          <MagneticButton variant="ghost" onClick={() => scrollToTarget('#contact')}>
-            Contact us
+          <MagneticButton onClick={() => navigate('/shop')}>Shop now</MagneticButton>
+          <MagneticButton variant="ghost" onClick={() => navigate('/blends')}>
+            Discover our blends
           </MagneticButton>
         </div>
       </div>

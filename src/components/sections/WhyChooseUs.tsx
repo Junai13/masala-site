@@ -48,12 +48,12 @@ export function WhyChooseUs() {
       ref={root}
       data-section="why"
       className="relative z-20 overflow-hidden bg-[#120b07] px-5 py-28 sm:px-8 lg:px-12 lg:py-40"
-      aria-label="Why choose J.J Cravora"
+      aria-label="Our commitment to authentic flavours"
     >
       <div aria-hidden className="pointer-events-none absolute -left-40 top-20 h-[40rem] w-[40rem] rounded-full bg-ember/10 blur-[120px]" />
       <div className="relative mx-auto grid max-w-[1600px] gap-16 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="lg:sticky lg:top-32 lg:self-start">
-          <p className="eyebrow">06 — Why J.J Cravora</p>
+          <p className="eyebrow">05 — Our commitment to authentic flavours</p>
           <RevealText
             className="display mt-5 text-[clamp(2.8rem,5.6vw,6rem)] text-cream"
             lines={[

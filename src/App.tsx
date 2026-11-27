@@ -1,27 +1,31 @@
 import { gsap } from 'gsap'
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
-import { ContactSection } from './components/sections/ContactSection'
-import { FinalCTA } from './components/sections/FinalCTA'
-import { FoodExperience } from './components/sections/FoodExperience'
+import { Route, Routes, type Location } from 'react-router-dom'
 import { Footer } from './components/sections/Footer'
-import { HeroSection } from './components/sections/HeroSection'
-import { IngredientShowcase } from './components/sections/IngredientShowcase'
-import { ManufacturingSection } from './components/sections/ManufacturingSection'
-import { ProductShowcase } from './components/sections/ProductShowcase'
-import { SpiceStorySection } from './components/sections/SpiceStorySection'
-import { WhyChooseUs } from './components/sections/WhyChooseUs'
 import { qualityFor } from './components/three/quality'
+import { CartDrawer } from './components/ui/CartDrawer'
 import { Cursor } from './components/ui/Cursor'
 import { Loader } from './components/ui/Loader'
 import { Navbar } from './components/ui/Navbar'
+import { PageTransition } from './components/ui/PageTransition'
 import { detectWebGL, isLowPower, isMobileViewport, isTouchDevice, prefersReducedMotion } from './lib/device'
 import { measureSections, scene } from './lib/scene'
 import { initSmoothScroll } from './lib/smoothScroll'
+import AboutPage from './pages/AboutPage'
+import BlendsPage from './pages/BlendsPage'
+import CartPage from './pages/CartPage'
+import CheckoutPage from './pages/CheckoutPage'
+import ContactPage from './pages/ContactPage'
+import HomePage from './pages/HomePage'
+import NotFoundPage from './pages/NotFoundPage'
+import ProductPage from './pages/ProductPage'
+import ShopPage from './pages/ShopPage'
+import SpicesPage from './pages/SpicesPage'
 
-// The 3D layer is the heaviest chunk — load it in parallel with the loader.
+// The scroll-driven 3D film is the heaviest chunk — load it in parallel with the loader.
 const CinematicScrollScene = lazy(() => import('./components/three/CinematicScrollScene'))
 
-/** If WebGL fails at runtime, fall back to the photographic hero. */
+/** If WebGL fails at runtime, fall back to the illustrated hero. */
 class SceneBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
@@ -49,22 +53,27 @@ function readEnvironment() {
 const env = readEnvironment()
 const quality = qualityFor(env.mobile, env.lowPower)
 
-export default function App() {
+/** Pages with a scroll-driven WebGL film. */
+function sceneModeFor(pathname: string) {
+  if (pathname === '/') return 'home' as const
+  if (pathname === '/about') return 'about' as const
+  return null
+}
 
+export default function App() {
+  const initialMode = sceneModeFor(window.location.pathname)
   const [webglOk, setWebglOk] = useState(env.webgl)
-  const [sceneReady, setSceneReady] = useState(!env.webgl)
+  const [sceneReady, setSceneReady] = useState(!env.webgl || !initialMode)
   const [fontsReady, setFontsReady] = useState(false)
   const [intro, setIntro] = useState(false)
 
-
-  // smooth scroll + director
   useEffect(() => {
     window.history.scrollRestoration = 'manual'
     window.scrollTo(0, 0)
     return initSmoothScroll(env.reduced)
   }, [])
 
-  // fonts must be ready before the jar label is painted & layout measured
+  // fonts must be ready before jar labels are painted & layout is measured
   useEffect(() => {
     let alive = true
     const timeout = window.setTimeout(() => alive && setFontsReady(true), 4000)
@@ -92,7 +101,6 @@ export default function App() {
     return () => window.clearTimeout(t)
   }, [])
 
-  // pointer for parallax
   useEffect(() => {
     if (env.touch) return
     const move = (e: PointerEvent) => {
@@ -114,33 +122,44 @@ export default function App() {
     setSceneReady(true)
   }, [])
 
+  const renderPage = (location: Location) => {
+    const mode = sceneModeFor(location.pathname)
+    return (
+      <>
+        {webglOk && fontsReady && mode && (
+          <div className="pointer-events-none fixed inset-0 z-10" aria-hidden>
+            <SceneBoundary onError={onSceneError}>
+              <Suspense fallback={null}>
+                <CinematicScrollScene key={mode} mode={mode} quality={quality} onReady={() => setSceneReady(true)} />
+              </Suspense>
+            </SceneBoundary>
+          </div>
+        )}
+        <main id="main">
+          <Routes location={location}>
+            <Route path="/" element={<HomePage ready={intro} fallback={!webglOk} />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/spices" element={<SpicesPage webgl={webglOk} />} />
+            <Route path="/blends" element={<BlendsPage webgl={webglOk} />} />
+            <Route path="/shop" element={<ShopPage />} />
+            <Route path="/shop/:id" element={<ProductPage webgl={webglOk} />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </main>
+      </>
+    )
+  }
+
   return (
     <div className="grain">
       <Loader ready={fontsReady && sceneReady} onDone={startIntro} />
       {!env.touch && !env.reduced && <Cursor />}
       <Navbar visible={intro} />
-
-      {webglOk && fontsReady && (
-        <div className="pointer-events-none fixed inset-0 z-10" aria-hidden>
-          <SceneBoundary onError={onSceneError}>
-            <Suspense fallback={null}>
-              <CinematicScrollScene quality={quality} onReady={() => setSceneReady(true)} />
-            </Suspense>
-          </SceneBoundary>
-        </div>
-      )}
-
-      <main id="main">
-        <HeroSection ready={intro} fallback={!webglOk} />
-        <SpiceStorySection />
-        <ProductShowcase />
-        <ManufacturingSection />
-        <IngredientShowcase />
-        <WhyChooseUs />
-        <FoodExperience />
-        <FinalCTA />
-        <ContactSection />
-      </main>
+      <CartDrawer />
+      <PageTransition>{renderPage}</PageTransition>
       <Footer />
     </div>
   )

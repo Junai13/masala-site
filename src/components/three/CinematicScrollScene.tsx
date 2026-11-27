@@ -5,6 +5,8 @@ import * as THREE from 'three'
 import { damp, easeOut } from '../../lib/math'
 import { scene, subscribeScroll } from '../../lib/scene'
 import { FloatingSpices } from './FloatingSpices'
+import { heroDirector, stepHeroDirector } from './heroDirector'
+import { HeroPowderCloud } from './HeroPowderCloud'
 import { IngredientStage } from './IngredientStage'
 import { PowderBurst } from './PowderBurst'
 import { bottleRuntime } from './runtime'
@@ -36,9 +38,10 @@ function CameraRig() {
     const sec = scene.sections
     const intro = easeOut(scene.intro)
     const storyDrift = sec.story.enter * (1 - sec.products.enter)
-    const tx = scene.pointer.x * 0.22 + storyDrift * 0.25
-    const ty = 0.12 + scene.pointer.y * 0.14 + (1 - intro) * 1.2
-    const tz = BASE_Z + (1 - intro) * 4 - storyDrift * 0.35
+    const hc = scene.mode === 'home' ? heroDirector.camera : { x: 0, y: 0, z: 0 }
+    const tx = scene.pointer.x * 0.22 + storyDrift * 0.25 + hc.x * intro
+    const ty = 0.12 + scene.pointer.y * 0.14 + (1 - intro) * 1.2 + hc.y * intro
+    const tz = BASE_Z + (1 - intro) * 4 - storyDrift * 0.35 + hc.z * intro
     camera.position.x = damp(camera.position.x, tx, 3, dt)
     camera.position.y = damp(camera.position.y, ty, 3, dt)
     camera.position.z = damp(camera.position.z, tz, 3, dt)
@@ -90,16 +93,23 @@ function StudioLights() {
   )
 }
 
+/** Advances the hero choreography before anything else reads it this frame. */
+function HeroDirectorDriver() {
+  useFrame((st, dt) => stepHeroDirector(Math.min(dt, 1 / 20), st.clock.elapsedTime), -1)
+  return null
+}
+
 /** Stops rendering entirely while no 3D content is on screen. */
-function FrameloopController() {
+function FrameloopController({ mode }: { mode: SceneMode }) {
   const setFrameloop = useThree((s) => s.setFrameloop)
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => {
     let active = true
     const check = () => {
       const s = scene.sections
-      const jarZone = s.process.enter < 1 || s.food.exit > 0
-      const ingredientsZone = s.ingredients.enter > 0 && s.ingredients.exit < 1
+      // home: everything except while the opaque, pinned dishes stage fills the screen
+      const jarZone = mode === 'home' && !(s.food.enter >= 1 && s.food.exit <= 0)
+      const ingredientsZone = mode === 'about' && s.ingredients.enter > 0 && s.ingredients.exit < 1
       const next = jarZone || ingredientsZone
       if (next !== active) {
         active = next
@@ -109,17 +119,27 @@ function FrameloopController() {
     }
     check()
     return subscribeScroll(check)
-  }, [setFrameloop, invalidate])
+  }, [setFrameloop, invalidate, mode])
   return null
 }
 
+export type SceneMode = 'home' | 'about'
+
 export default function CinematicScrollScene({
   quality,
+  mode,
   onReady,
 }: {
   quality: SceneQuality
+  mode: SceneMode
   onReady?: () => void
 }) {
+  useEffect(() => {
+    scene.mode = mode
+    return () => {
+      scene.mode = 'none'
+    }
+  }, [mode])
   const [dpr, setDpr] = useState(Math.min(window.devicePixelRatio || 1, quality.maxDpr))
 
   return (
@@ -142,14 +162,20 @@ export default function CinematicScrollScene({
         flipflops={3}
       />
       <ViewportSync />
-      <FrameloopController />
+      <FrameloopController mode={mode} />
       <CameraRig />
       <StudioLights />
       <SpiceDust count={quality.dust} />
-      <PowderBurst count={quality.powder} />
-      <SpiceBottle3D reflection={quality.reflection} />
-      <FloatingSpices count={quality.garnish} />
-      <IngredientStage />
+      {mode === 'home' && (
+        <>
+          <HeroDirectorDriver />
+          <PowderBurst count={quality.powder} />
+          <SpiceBottle3D reflection={quality.reflection} />
+          <FloatingSpices count={quality.garnish} />
+          <HeroPowderCloud counts={quality.hero} />
+        </>
+      )}
+      {mode === 'about' && <IngredientStage />}
     </Canvas>
   )
 }

@@ -13,7 +13,7 @@ const beats = [
   },
   {
     k: 'Flavour',
-    text: 'From the heart of spices to the art of flavour: pure spice, real taste, and nothing standing between you and the dish you want to make.',
+    text: '12 SPICES brings twelve essential spices and six signature blends to your kitchen — authentic flavours and extraordinary taste, with nothing standing between you and the dish you want to make.',
   },
 ]
 
@@ -47,7 +47,7 @@ export function SpiceStorySection() {
       <div className="sticky top-0 z-20 flex h-svh items-end md:items-center">
         <div className="w-full bg-gradient-to-t from-coal/90 via-coal/50 to-transparent px-5 pb-10 pt-24 sm:px-8 md:bg-none md:pb-0 md:pt-0 lg:px-12">
           <div className="max-w-xl md:max-w-[min(46vw,640px)]">
-            <p className="eyebrow mb-5">02 — The Art of Flavour</p>
+            <p className="eyebrow mb-5">02 — Welcome to 12 SPICES</p>
             <RevealText
               className="display text-[clamp(2.6rem,6.4vw,6.4rem)] text-cream [text-shadow:0_4px_30px_rgba(0,0,0,0.6)]"
               lines={[

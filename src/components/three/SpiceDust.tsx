@@ -84,7 +84,7 @@ export function SpiceDust({ count }: { count: number }) {
   useFrame((st) => {
     const s = scene.sections
     // visible over the jar's scenes, the ingredients stage and the finale
-    const top = 1 - s.process.enter
+    const top = scene.mode === 'home' ? 1 - s.food.enter : 0
     const ing = s.ingredients.enter * (1 - s.ingredients.exit)
     const fin = s.final.enter * (1 - s.contact.enter * 0.6)
     const w = Math.max(top, ing, fin) * (0.35 + 0.65 * scene.intro)

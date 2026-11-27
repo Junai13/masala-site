@@ -39,19 +39,24 @@ export function RevealText({
         gsap.set(inners, { yPercent: 0, opacity: 1 })
         return
       }
-      gsap.set(inners, { yPercent: 115, rotate: 2 })
+      // explicit from → to so the tween is self-contained (robust to React
+      // StrictMode re-running effects and to ScrollTrigger refreshes)
+      const from = { yPercent: 115, rotate: 2 }
       if (play === undefined) {
-        gsap.to(inners, {
+        gsap.fromTo(inners, from, {
           yPercent: 0,
           rotate: 0,
           duration: 1.3,
           ease: 'expo.out',
           stagger,
           delay,
+          immediateRender: true,
           scrollTrigger: { trigger: ref.current, start, once: true },
         })
       } else if (play) {
-        gsap.to(inners, { yPercent: 0, rotate: 0, duration: 1.5, ease: 'expo.out', stagger, delay })
+        gsap.fromTo(inners, from, { yPercent: 0, rotate: 0, duration: 1.5, ease: 'expo.out', stagger, delay, immediateRender: true })
+      } else {
+        gsap.set(inners, from)
       }
     },
     { scope: ref, dependencies: [play] },

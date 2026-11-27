@@ -3,15 +3,21 @@ import { DEFAULT_PRODUCT_INDEX, products } from '../data/products'
 
 type Listener = () => void
 
+export type ChangeSource = 'user' | 'hero'
+
 let index = DEFAULT_PRODUCT_INDEX
+let source: ChangeSource = 'user'
 const listeners = new Set<Listener>()
 
 export const productStore = {
   get: () => index,
-  set(next: number) {
+  /** Who triggered the latest change (the hero swaps behind its powder cloud, without the showcase spin). */
+  source: () => source,
+  set(next: number, from: ChangeSource = 'user') {
     const n = ((next % products.length) + products.length) % products.length
     if (n === index) return
     index = n
+    source = from
     listeners.forEach((l) => l())
   },
   setById(id: string) {

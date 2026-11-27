@@ -72,7 +72,7 @@ export function FloatingSpices({ count }: { count: number }) {
     const t = st.clock.elapsedTime
     const scatter = bottleRuntime.scatter
     const sec = scene.sections
-    const showWeight = Math.min(1, scene.intro * 1.2) * (1 - sec.process.enter * 1.5 + sec.final.enter)
+    const showWeight = Math.min(1, scene.intro * 1.2) * (1 - sec.food.enter * 1.5 + sec.final.enter)
     g.visible = bottleRuntime.visible && showWeight > 0.02
     if (!g.visible) return
     g.position.x = damp(g.position.x, bottleRuntime.position.x, 6, dt)

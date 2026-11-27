@@ -87,15 +87,16 @@ export const dishes: Dish[] = [
     id: 'sambar',
     name: 'Temple-Style Sambar',
     story: 'Humble lentils become a tangy, soul-warming bowl, finished with mustard seeds and curry leaves.',
-    productId: 'sambar',
-    productName: 'Sambar Powder',
+    productId: 'sambar-masala',
+    productName: 'Sambar Masala',
   },
 ]
 
 export const navLinks = [
-  { label: 'Story', href: '#story' },
-  { label: 'Spices', href: '#products' },
-  { label: 'Journey', href: '#process' },
-  { label: 'Ingredients', href: '#ingredients' },
-  { label: 'Dishes', href: '#food' },
+  { label: 'Home', to: '/' },
+  { label: 'About Us', to: '/about' },
+  { label: 'Our Spices', to: '/spices' },
+  { label: 'Our Blend', to: '/blends' },
+  { label: 'Shop Now', to: '/shop' },
+  { label: 'Contact', to: '/contact' },
 ] as const

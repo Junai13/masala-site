@@ -6,229 +6,20 @@ import { products } from '../../data/products'
 import { clamp, damp, easeInOut, easeOut, lerp, range } from '../../lib/math'
 import { productStore } from '../../lib/productStore'
 import { pastTop, scene } from '../../lib/scene'
-import { createGrainTexture, createLabelTextures } from './labelTexture'
 import { glowBlending } from './blending'
+import { heroDirector } from './heroDirector'
+import { BottleMeshes } from './BottleMeshes'
+import { applyProductToJar, CAP_TOP, createBottleMaterials, getBottleGeometry } from './jarParts'
 import { bottleRuntime } from './runtime'
 
-/* ------------------------------------------------------------------ */
-/* Geometry                                                            */
-/* ------------------------------------------------------------------ */
-
-const LABEL_R = 0.618
-const LABEL_H = 1.425
-const LABEL_Y = -0.03
-const CAP_BASE = 1.0
-const CAP_TOP = 1.3
-const BOTTOM = -1.25
-
-function bodyProfile(scale = 1, top = 1.08) {
-  const p: [number, number][] = [
-    [0.0, BOTTOM],
-    [0.5, BOTTOM],
-    [0.585, -1.235],
-    [0.625, -1.2],
-    [0.64, -1.13],
-    [0.643, -1.0],
-    [0.642, -0.86],
-    [0.628, -0.8],
-    [0.612, -0.76],
-    [0.612, 0.7],
-    [0.628, 0.74],
-    [0.642, 0.79],
-    [0.643, 0.86],
-    [0.628, 0.93],
-    [0.595, 0.975],
-    [0.565, 1.0],
-    [0.565, top],
-  ]
-  return p.map(([r, y]) => new THREE.Vector2(r * scale, y))
-}
-
 function useBottleGeometry() {
-  return useMemo(() => {
-    const body = new THREE.LatheGeometry(bodyProfile(), 96)
-
-    // powder fill: slightly inset, rising to a soft mound under the shoulder
-    const fill = bodyProfile(0.965, 0.9).filter((v) => v.y < 0.86)
-    fill.push(new THREE.Vector2(0.55, 0.88), new THREE.Vector2(0.3, 0.93), new THREE.Vector2(0.0, 0.95))
-    const powder = new THREE.LatheGeometry(fill, 64)
-
-    const label = new THREE.CylinderGeometry(LABEL_R, LABEL_R, LABEL_H, 128, 1, true, -Math.PI, Math.PI * 2)
-
-    // ribbed cap collar
-    const cap = new THREE.CylinderGeometry(0.605, 0.615, CAP_TOP - CAP_BASE, 144, 6, true)
-    const pos = cap.attributes.position as THREE.BufferAttribute
-    const v = new THREE.Vector3()
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i)
-      const a = Math.atan2(v.z, v.x)
-      const mid = 1 - Math.pow(Math.abs(v.y) / ((CAP_TOP - CAP_BASE) / 2), 6)
-      const rib = 1 + 0.012 * Math.max(0, Math.sin(a * 60)) * mid
-      pos.setXYZ(i, v.x * rib, v.y, v.z * rib)
-    }
-    cap.computeVertexNormals()
-    cap.translate(0, (CAP_BASE + CAP_TOP) / 2, 0)
-
-    const capBottom = new THREE.RingGeometry(0.56, 0.615, 64)
-    capBottom.rotateX(Math.PI / 2)
-    capBottom.translate(0, CAP_BASE, 0)
-
-    const sifter = new THREE.CircleGeometry(0.6, 64)
-    sifter.rotateX(-Math.PI / 2)
-    sifter.translate(0, CAP_TOP - 0.004, 0)
-
-    // flip lid (pivot at the back edge)
-    const lidShape = new THREE.Shape()
-    lidShape.absarc(0, 0, 0.625, 0, Math.PI * 2, false)
-    const lid = new THREE.ExtrudeGeometry(lidShape, {
-      depth: 0.05,
-      bevelEnabled: true,
-      bevelThickness: 0.025,
-      bevelSize: 0.02,
-      bevelSegments: 4,
-      curveSegments: 72,
-    })
-    lid.rotateX(-Math.PI / 2)
-    lid.translate(0, 0.025, 0.6)
-
-    const thumb = new THREE.BoxGeometry(0.22, 0.05, 0.08)
-    thumb.translate(0, 0.04, 1.23)
-
-    const goldRing = new THREE.TorusGeometry(0.612, 0.012, 12, 128)
-    goldRing.rotateX(Math.PI / 2)
-    goldRing.translate(0, CAP_BASE + 0.01, 0)
-
-    return { body, powder, label, cap, capBottom, sifter, lid, thumb, goldRing }
-  }, [])
+  return getBottleGeometry()
 }
-
-function createSifterTexture() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 512
-  const ctx = c.getContext('2d')!
-  ctx.fillStyle = '#121212'
-  ctx.fillRect(0, 0, 512, 512)
-  ctx.strokeStyle = '#2a2a2a'
-  ctx.lineWidth = 6
-  ctx.beginPath()
-  ctx.moveTo(256, 20)
-  ctx.lineTo(256, 492)
-  ctx.stroke()
-  // shaker holes on one half, open pour slot on the other
-  ctx.fillStyle = '#e06a2a'
-  for (let r = 0; r < 4; r++) {
-    const count = 3 + r * 2
-    const rad = 45 + r * 50
-    for (let k = 0; k < count; k++) {
-      const a = Math.PI * 0.5 + ((k + 0.5) / count) * Math.PI
-      ctx.beginPath()
-      ctx.arc(256 + Math.cos(a) * rad, 256 + Math.sin(a) * rad, 11, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  }
-  ctx.beginPath()
-  ctx.ellipse(370, 256, 60, 150, 0, 0, Math.PI * 2)
-  ctx.fill()
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.SRGBColorSpace
-  return tex
-}
-
-/* ------------------------------------------------------------------ */
-/* Materials                                                           */
-/* ------------------------------------------------------------------ */
 
 function useBottleMaterials() {
-  const mats = useMemo(() => {
-    const product = products[productStore.get()]
-    const label = createLabelTextures(product)
-    const grain = createGrainTexture()
-    const sifterTex = createSifterTexture()
-
-    // Additive "clear PET": black albedo, only reflections/fresnel are added.
-    const glass = new THREE.MeshPhysicalMaterial({
-      color: '#000000',
-      roughness: 0.04,
-      metalness: 0,
-      clearcoat: 1,
-      clearcoatRoughness: 0.04,
-      envMapIntensity: 2.6,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.FrontSide,
-    })
-    glowBlending(glass, THREE.SrcAlphaFactor)
-    const powder = new THREE.MeshStandardMaterial({
-      color: product.powder,
-      map: grain,
-      bumpMap: grain,
-      bumpScale: 2.5,
-      roughness: 1,
-      metalness: 0,
-    })
-    const labelMat = new THREE.MeshPhysicalMaterial({
-      map: label.map,
-      metalnessMap: label.metalnessMap,
-      metalness: 1,
-      roughness: 0.34,
-      clearcoat: 0.6,
-      clearcoatRoughness: 0.25,
-      envMapIntensity: 1.4,
-    })
-    const cap = new THREE.MeshPhysicalMaterial({
-      color: '#0b0b0b',
-      roughness: 0.3,
-      clearcoat: 1,
-      clearcoatRoughness: 0.1,
-      envMapIntensity: 1.2,
-    })
-    const sifter = new THREE.MeshStandardMaterial({ map: sifterTex, roughness: 0.5 })
-    const gold = new THREE.MeshStandardMaterial({ color: '#d4a24c', metalness: 1, roughness: 0.25 })
-    return { glass, powder, label: labelMat, cap, sifter, gold, labelTextures: label, grain, sifterTex }
-  }, [])
-
-  useEffect(
-    () => () => {
-      mats.labelTextures.dispose()
-      mats.grain.dispose()
-      mats.sifterTex.dispose()
-      ;[mats.glass, mats.powder, mats.label, mats.cap, mats.sifter, mats.gold].forEach((m) => m.dispose())
-    },
-    [mats],
-  )
+  const mats = useMemo(() => createBottleMaterials(products[productStore.get()]), [])
+  useEffect(() => () => mats.dispose(), [mats])
   return mats
-}
-
-type Geo = ReturnType<typeof useBottleGeometry>
-type Mats = Pick<ReturnType<typeof useBottleMaterials>, 'glass' | 'powder' | 'label' | 'cap' | 'sifter' | 'gold'>
-
-function BottleMeshes({
-  geo,
-  mats,
-  spinRef,
-  lidRef,
-}: {
-  geo: Geo
-  mats: Mats
-  spinRef: React.RefObject<THREE.Group | null>
-  lidRef: React.RefObject<THREE.Group | null>
-}) {
-  return (
-    <group ref={spinRef}>
-      <mesh geometry={geo.powder} material={mats.powder} />
-      <mesh geometry={geo.label} material={mats.label} position-y={LABEL_Y} />
-      <mesh geometry={geo.body} material={mats.glass} renderOrder={2} />
-      <mesh geometry={geo.cap} material={mats.cap} />
-      <mesh geometry={geo.capBottom} material={mats.cap} />
-      <mesh geometry={geo.goldRing} material={mats.gold} />
-      <mesh geometry={geo.sifter} material={mats.sifter} />
-      <group ref={lidRef} position={[0, CAP_TOP, -0.6]}>
-        <mesh geometry={geo.lid} material={mats.cap} />
-        <mesh geometry={geo.thumb} material={mats.cap} />
-      </group>
-    </group>
-  )
 }
 
 /* ------------------------------------------------------------------ */
@@ -369,6 +160,16 @@ export function SpiceBottle3D({ reflection = true }: { reflection?: boolean }) {
     return productStore.subscribe(() => {
       pending = productStore.get()
       const next = products[pending]
+      if (productStore.source() === 'hero') {
+        // the hero swaps while the jar is hidden inside the powder cloud — no spin
+        gsap.killTweensOf(s.spinExtra)
+        swapped = true
+        applyProductToJar(mats, next)
+        s.targetPowder.set(next.powder)
+        mats.powder.color.set(next.powder)
+        bottleRuntime.powderDeep.set(next.powderDeep)
+        return
+      }
       swapped = false
       gsap.killTweensOf(s.spinExtra)
       const start = s.spinExtra.v
@@ -380,7 +181,7 @@ export function SpiceBottle3D({ reflection = true }: { reflection?: boolean }) {
         onUpdate() {
           if (!swapped && tween.progress() > 0.42) {
             swapped = true
-            mats.labelTextures.repaint(products[pending])
+            applyProductToJar(mats, products[pending])
             s.targetPowder.set(products[pending].powder)
             bottleRuntime.powderDeep.set(products[pending].powderDeep)
           }
@@ -388,7 +189,7 @@ export function SpiceBottle3D({ reflection = true }: { reflection?: boolean }) {
         onComplete() {
           if (!swapped) {
             swapped = true
-            mats.labelTextures.repaint(next)
+            applyProductToJar(mats, next)
             s.targetPowder.set(next.powder)
           }
         },
@@ -419,6 +220,18 @@ export function SpiceBottle3D({ reflection = true }: { reflection?: boolean }) {
     hero.y -= (1 - intro) * 3.2
     hero.s *= 0.72 + 0.28 * intro
     hero.rx += (1 - intro) * 0.5
+    const heroBaseY = hero.y
+    const heroBaseS = hero.s
+    // hero banner choreography (hold → open → pour → cloud → emerge)
+    const hd = heroDirector.pose
+    hero.x += hd.x * W
+    hero.y += hd.y * H
+    hero.z += hd.z
+    hero.rx += hd.rx
+    hero.rz += hd.rz + (reduced ? 0 : Math.sin(t * 17) * 0.045 * hd.shake)
+    hero.y += reduced ? 0 : Math.sin(t * 17 + 1) * 0.012 * hd.shake
+    hero.s *= hd.s
+    hero.cap = hd.cap
 
     const pose = s.pose
     mix(hero, hero, 0, pose)
@@ -432,6 +245,14 @@ export function SpiceBottle3D({ reflection = true }: { reflection?: boolean }) {
       mix(pose, prod, pe, pose)
     }
     pose.y += Math.max(0, pastTop('products')) * worldPerPx
+
+    // signature blends: the jar crosses to the other side of the screen
+    const be = easeInOut(sec.blends.enter)
+    if (be > 0) {
+      const bl = mobile ? P(0, 0.3 * H, 0, 0.56, 0) : P(0.42 * W, -0.06 * H, 0, 0.98, 0)
+      mix(pose, bl, be, pose)
+    }
+    pose.y += Math.max(0, pastTop('blends')) * worldPerPx
 
     const fe = sec.final.enter
     let finalW = 0
@@ -470,19 +291,20 @@ export function SpiceBottle3D({ reflection = true }: { reflection?: boolean }) {
     const px = scene.pointer.x
     const py = scene.pointer.y
     r.position.set(sm.x + px * 0.06, sm.y + py * 0.04, sm.z)
-    r.rotation.set(sm.rx - py * 0.1, 0, sm.rz - px * 0.05 * (1 - pour))
+    r.rotation.set(sm.rx - py * 0.1, 0, sm.rz - px * 0.05 * (1 - Math.max(pour, hd.shake)))
     r.scale.setScalar(sm.s)
 
     /* ---------- spin ---------- */
     // The label always settles facing camera, with a slow showroom sway
     // (wider on the hero/finale stages). Dragging spins it freely.
-    const swayAmp = reduced ? 0 : lerp(0.6, 0.32, clamp(Math.max(se, pe) * (1 - finalW)))
+    const heroW = (1 - se) * (1 - finalW)
+    const swayAmp = reduced ? 0 : lerp(0.6, 0.32, clamp(Math.max(se, pe, be) * (1 - finalW))) * lerp(1, hd.sway, heroW)
     const nearest = Math.round(s.spinBase / (Math.PI * 2)) * Math.PI * 2 + Math.sin(t * 0.5) * swayAmp
     s.spinBase = damp(s.spinBase, nearest, 2.4, dt) + scene.dragVelocity * dt
     scene.dragVelocity = damp(scene.dragVelocity, 0, 3, dt)
     const introSpin = -(1 - intro) * Math.PI * 1.4
     const finalSpin = finalW ? (1 - easeOut(fe)) * Math.PI * 1.5 : 0
-    sp.rotation.y = s.spinBase + s.spinExtra.v + introSpin + finalSpin
+    sp.rotation.y = s.spinBase + s.spinExtra.v + introSpin + finalSpin + hd.spin * heroW
 
     // lid hinge
     if (lid.current) lid.current.rotation.x = -sm.cap * 1.95
@@ -500,14 +322,15 @@ export function SpiceBottle3D({ reflection = true }: { reflection?: boolean }) {
     bottleRuntime.scale = sm.s
     bottleRuntime.mouth.copy(sp.localToWorld(TMP_V.copy(MOUTH_LOCAL)))
     bottleRuntime.axis.copy(UP).applyQuaternion(r.quaternion)
-    bottleRuntime.scatter = clamp(se * 1.4) * (1 - pe)
+    bottleRuntime.scatter = Math.max(clamp(se * 1.4) * (1 - pe), heroDirector.scatter * heroW)
 
     /* ---------- reflection + light pool ---------- */
-    const reflW = visible ? Math.max((1 - se) * intro, finalW * easeOut(fe)) : 0
-    const floorY = sm.y - 1.27 * sm.s
+    const reflW = visible ? Math.max((1 - se) * intro * (1 - heroDirector.away), finalW * easeOut(fe)) : 0
+    // the hero pedestal stays put while the jar travels; the finale's follows the jar
+    const floorY = finalW ? sm.y - 1.27 * sm.s : heroBaseY - 1.27 * heroBaseS
     if (floor.current) {
       floor.current.visible = reflW > 0.01
-      floor.current.position.set(sm.x, floorY, 0)
+      floor.current.position.set(finalW ? sm.x : 0, floorY, 0)
       floor.current.scale.setScalar(sm.s * 6)
       floorMat.uniforms.uOpacity.value = reflW * (mobile ? 0.6 : 0.9)
     }

@@ -62,7 +62,7 @@ export function IngredientShowcase() {
       <div className="sticky top-0 z-20 flex h-svh flex-col justify-end px-5 pb-10 pt-24 sm:px-8 md:justify-center md:pb-0 lg:px-12">
         <div className="mx-auto grid w-full max-w-[1600px] gap-10 md:grid-cols-[1fr_1fr]">
           <div className="bg-gradient-to-t from-[#0d0806] via-[#0d0806]/80 to-transparent pt-10 md:bg-none md:pt-0">
-            <p className="eyebrow">05 — The power of authentic ingredients</p>
+            <p className="eyebrow">03 — Quality & sourcing</p>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-cream/55">
               Great masala begins long before the grinder — with whole spices that carry their own colour, oil and perfume.
             </p>

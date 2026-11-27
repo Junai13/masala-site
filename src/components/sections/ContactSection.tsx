@@ -11,7 +11,7 @@ const enquiryTypes = ['Retail purchase', 'Wholesale / bulk', 'Distribution', 'Ot
  * in the visitor's mail app (mailto), so nothing is lost or faked.
  * Wire `onSubmit` to your form service / API when ready.
  */
-export function ContactSection() {
+export function ContactSection({ compact = false }: { compact?: boolean }) {
   const [sent, setSent] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -32,7 +32,7 @@ export function ContactSection() {
     const product = String(data.get('product') ?? '')
     const phone = String(data.get('phone') ?? '')
     const body = `Name: ${name}\nEmail: ${email}\nPhone: ${phone}\nEnquiry: ${type}\nProduct: ${product}\n\n${message}`
-    window.location.href = `mailto:${company.email}?subject=${encodeURIComponent(`Enquiry — ${type || 'J.J Cravora'}`)}&body=${encodeURIComponent(body)}`
+    window.location.href = `mailto:${company.email}?subject=${encodeURIComponent(`Enquiry — ${type || company.name}`)}&body=${encodeURIComponent(body)}`
     setSent(true)
   }
 
@@ -45,21 +45,25 @@ export function ContactSection() {
     <section
       id="contact"
       data-section="contact"
-      className="relative z-20 bg-coal px-5 py-28 sm:px-8 lg:px-12 lg:py-36"
+      className={`relative z-20 bg-coal px-5 sm:px-8 lg:px-12 ${compact ? 'pb-24' : 'py-28 lg:py-36'}`}
       aria-label="Contact us"
     >
       <div className="mx-auto grid max-w-[1600px] gap-16 lg:grid-cols-[1fr_1.1fr]">
         <div>
-          <p className="eyebrow">Get in touch</p>
-          <RevealText
-            className="display mt-5 text-[clamp(2.8rem,5.4vw,5.8rem)] text-cream"
-            lines={[<span key="a">Let's talk</span>, <span key="b" className="italic gold-text">flavour.</span>]}
-          />
-          <FadeUp className="mt-8 max-w-md text-[0.98rem] leading-relaxed text-cream/60">
-            Retail, wholesale or distribution — tell us what you are looking for and our team will get back to you.
-          </FadeUp>
+          {!compact && (
+            <>
+              <p className="eyebrow">Get in touch</p>
+              <RevealText
+                className="display mt-5 text-[clamp(2.8rem,5.4vw,5.8rem)] text-cream"
+                lines={[<span key="a">Let's talk</span>, <span key="b" className="italic gold-text">flavour.</span>]}
+              />
+              <FadeUp className="mt-8 max-w-md text-[0.98rem] leading-relaxed text-cream/60">
+                Retail, wholesale or distribution — tell us what you are looking for and our team will get back to you.
+              </FadeUp>
+            </>
+          )}
 
-          <FadeUp className="mt-12 grid gap-8 sm:grid-cols-2" delay={0.1}>
+          <FadeUp className={`grid gap-8 sm:grid-cols-2 ${compact ? '' : 'mt-12'}`} delay={0.1}>
             {company.email && (
               <div>
                 <p className="eyebrow mb-2 text-[0.6rem] !text-cream/40">Email</p>

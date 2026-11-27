@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { dishes } from '../../data/content'
 import { products } from '../../data/products'
 import { clamp, easeOut, smoothstep } from '../../lib/math'
-import { productStore } from '../../lib/productStore'
 import { scene, subscribeScroll } from '../../lib/scene'
-import { scrollToTarget } from '../../lib/smoothScroll'
+import { useNavigate } from 'react-router-dom'
 import { RevealText } from '../ui/RevealText'
 import { DishArt } from './DishArt'
 
@@ -70,7 +69,7 @@ export function FoodExperience() {
 
         <div className="relative mx-auto grid h-full max-w-[1600px] grid-rows-[auto_1fr_auto] px-5 pb-8 pt-24 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:grid-rows-[1fr_auto] lg:px-12 lg:pt-28">
           <div className="lg:self-center">
-            <p className="eyebrow">07 — Food transformation</p>
+            <p className="eyebrow">05 — Food transformation</p>
             <RevealText
               className="display mt-4 text-[clamp(2.3rem,5vw,5.4rem)] text-cream"
               lines={[
@@ -155,6 +154,7 @@ function DishInfo({
   color: string
   compact?: boolean
 }) {
+  const navigate = useNavigate()
   return (
     <div
       className={`absolute inset-0 transition-all duration-700 ease-[var(--ease-cinema)] ${
@@ -167,8 +167,7 @@ function DishInfo({
       <p className="mt-3 max-w-md text-[0.95rem] leading-relaxed text-cream/65">{d.story}</p>
       <button
         onClick={() => {
-          productStore.setById(d.productId)
-          scrollToTarget('#products')
+          navigate(`/shop/${d.productId}`)
         }}
         className="group mt-5 inline-flex items-center gap-3 text-[0.68rem] font-bold uppercase tracking-[0.25em] text-cream"
         tabIndex={visible ? 0 : -1}
