@@ -2,11 +2,13 @@ import { useGSAP } from '@gsap/react'
 import { gsap } from 'gsap'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { productPhoto } from '../../data/photos'
 import { formatPrice, productById, productIndex } from '../../data/products'
 import { cart } from '../../lib/cart'
 import { productStore } from '../../lib/productStore'
 import { scene, subscribeScroll, type SectionKey } from '../../lib/scene'
 import { MagneticButton } from '../ui/MagneticButton'
+import { PhotoBackdrop } from '../ui/PhotoBackdrop'
 import { RevealText } from '../ui/RevealText'
 
 interface Props {
@@ -92,6 +94,16 @@ export function ProductShowcase({ id, sectionKey, ids, side, eyebrow, title, all
           background: `radial-gradient(ellipse 45% 55% at ${scene.isMobile ? '50% 26%' : jarLeft ? '29% 50%' : '71% 50%'}, ${product.powder}38, transparent 70%)`,
         }}
       />
+      {/* real photography of the selected spice behind the jar */}
+      <div aria-hidden className={`absolute top-0 h-[58%] w-full md:h-full md:w-[58%] ${jarLeft ? 'left-0' : 'right-0'}`}>
+        <PhotoBackdrop k={productPhoto[selected]} dim={0.45} blur={2} />
+        <div
+          className={`absolute inset-0 bg-gradient-to-t from-[#140b06] via-transparent to-transparent ${
+            jarLeft ? 'md:bg-gradient-to-l' : 'md:bg-gradient-to-r'
+          } md:from-[#140b06] md:via-[#140b06]/10 md:to-transparent`}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#140b06]/80 via-transparent to-[#140b06]/80" />
+      </div>
       <div aria-hidden className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#1d0d05] to-transparent" />
 
       {/* drag surface over the jar */}

@@ -7,7 +7,6 @@ import { scene, subscribeScroll } from '../../lib/scene'
 import { FloatingSpices } from './FloatingSpices'
 import { heroDirector, stepHeroDirector } from './heroDirector'
 import { HeroPowderCloud } from './HeroPowderCloud'
-import { IngredientStage } from './IngredientStage'
 import { PowderBurst } from './PowderBurst'
 import { bottleRuntime } from './runtime'
 import { SpiceBottle3D } from './SpiceBottle3D'
@@ -175,7 +174,6 @@ export default function CinematicScrollScene({
           <HeroPowderCloud counts={quality.hero} />
         </>
       )}
-      {mode === 'about' && <IngredientStage />}
     </Canvas>
   )
 }

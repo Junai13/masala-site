@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/ui/PageHeader'
 import { ProductCard } from '../components/ui/ProductCard'
 import { company } from '../data/company'
-import { formatPrice, products, type ProductCategory, type ProductForm } from '../data/products'
+import { formatPrice, productGroups, products, type ProductCategory, type ProductForm } from '../data/products'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 
 const categories: { k: 'all' | ProductCategory; label: string }[] = [
@@ -31,6 +31,7 @@ export default function ShopPage() {
   const form = (params.get('form') ?? 'all') as 'all' | ProductForm
   const sort = (params.get('sort') ?? 'featured') as (typeof sorts)[number]['k']
   const q = params.get('q') ?? ''
+  const group = productGroups.find((g) => g.id === params.get('group'))
 
   const update = (key: string, value: string, fallback: string) => {
     const next = new URLSearchParams(params)
@@ -42,6 +43,7 @@ export default function ShopPage() {
   const list = useMemo(() => {
     let out = products.filter(
       (p) =>
+        (!group || group.match(p)) &&
         (category === 'all' || p.category === category) &&
         (form === 'all' || p.form === form) &&
         (!q || `${p.name} ${p.notes.join(' ')} ${p.pairs.join(' ')}`.toLowerCase().includes(q.toLowerCase())),
@@ -50,7 +52,7 @@ export default function ShopPage() {
     if (sort === 'price-desc') out = [...out].sort((a, b) => b.sizes[0].price - a.sizes[0].price)
     if (sort === 'name') out = [...out].sort((a, b) => a.name.localeCompare(b.name))
     return out
-  }, [category, form, sort, q])
+  }, [category, form, sort, q, group])
 
   const chip = (active: boolean) =>
     `rounded-full border px-4 py-2 text-[0.68rem] font-semibold uppercase tracking-[0.16em] transition-colors ${
@@ -112,6 +114,17 @@ export default function ShopPage() {
             </div>
           </div>
 
+          {group && (
+            <p className="mb-4 flex items-center gap-3 text-sm text-cream/80">
+              Showing <span className="font-display text-2xl text-gold-soft">{group.label}</span>
+              <button
+                onClick={() => update('group', '', '')}
+                className="rounded-full border border-cream/20 px-3 py-1 text-[0.6rem] font-bold uppercase tracking-[0.2em] text-cream/60 hover:border-gold hover:text-cream"
+              >
+                Clear ×
+              </button>
+            </p>
+          )}
           <p className="mb-8 text-xs uppercase tracking-[0.25em] text-cream/40" aria-live="polite">
             {list.length} product{list.length === 1 ? '' : 's'}
           </p>

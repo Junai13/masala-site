@@ -266,6 +266,94 @@ export interface SpiceAsset {
   floatScale: number
 }
 
+/* ------------------------------------------------------------------ */
+/* PBR surface detail                                                  */
+/* ------------------------------------------------------------------ */
+
+interface SurfaceCfg {
+  /** noise radius around the circumference (seamless in u) */
+  r: number
+  /** noise frequency along the length (v) */
+  sy: number
+  /** directional structure: creases along the length (u) or rings across it (v) */
+  stripes?: 'u' | 'v'
+  freq?: number
+  contrast: number
+  bump: number
+}
+
+const SURFACES: Record<SpiceKind, SurfaceCfg> = {
+  chilli: { r: 2.2, sy: 3, stripes: 'u', freq: 11, contrast: 0.6, bump: 3.2 },
+  turmeric: { r: 3, sy: 9, stripes: 'v', freq: 10, contrast: 0.6, bump: 1.6 },
+  coriander: { r: 2, sy: 2.5, stripes: 'u', freq: 10, contrast: 0.45, bump: 1.2 },
+  pepper: { r: 6, sy: 6, contrast: 0.85, bump: 2.2 },
+  cinnamon: { r: 3, sy: 16, stripes: 'u', freq: 38, contrast: 0.5, bump: 1.4 },
+  cardamom: { r: 3, sy: 4, stripes: 'u', freq: 6, contrast: 0.45, bump: 1.2 },
+  cumin: { r: 2, sy: 3, stripes: 'u', freq: 9, contrast: 0.55, bump: 1.3 },
+  fennel: { r: 2, sy: 3, stripes: 'u', freq: 10, contrast: 0.45, bump: 1.2 },
+  mustard: { r: 5, sy: 5, contrast: 0.3, bump: 0.6 },
+  fenugreek: { r: 4, sy: 4, contrast: 0.35, bump: 0.8 },
+  clove: { r: 5, sy: 7, contrast: 0.7, bump: 1.8 },
+  ginger: { r: 3, sy: 7, stripes: 'v', freq: 6, contrast: 0.6, bump: 1.8 },
+}
+
+const surfaceCache = new Map<SpiceKind, THREE.CanvasTexture>()
+
+/** Seamless (around the circumference) fbm texture with kind-specific creases/rings. */
+function surfaceTexture(kind: SpiceKind) {
+  const hit = surfaceCache.get(kind)
+  if (hit) return hit
+  const cfg = SURFACES[kind]
+  const N = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = N
+  const ctx = canvas.getContext('2d')!
+  const img = ctx.createImageData(N, N)
+  const rnd = seeded(kind.length * 131 + kind.charCodeAt(0))
+  const TAU = Math.PI * 2
+  for (let y = 0; y < N; y++) {
+    const v = y / N
+    for (let x = 0; x < N; x++) {
+      const u = x / N
+      const cx = Math.cos(u * TAU) * cfg.r
+      const cz = Math.sin(u * TAU) * cfg.r
+      let n = noise3(cx, v * cfg.sy, cz) * 0.55 + noise3(cx * 2.3, v * cfg.sy * 2.3, cz * 2.3) * 0.3 + noise3(cx * 5.1, v * cfg.sy * 5.1, cz * 5.1) * 0.15
+      if (cfg.stripes === 'u') n += 0.45 * Math.sin(u * TAU * (cfg.freq ?? 8) + n * 3.2)
+      if (cfg.stripes === 'v') n += 0.4 * Math.pow(Math.abs(Math.sin(v * TAU * (cfg.freq ?? 8) * 0.5 + n * 2.4)), 6) * -2 + 0.3
+      const val = Math.max(0, Math.min(255, 175 + n * cfg.contrast * 110))
+      const i = (y * N + x) * 4
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = val
+      img.data[i + 3] = 255
+    }
+  }
+  // fine dark specks (pores, dust)
+  for (let k = 0; k < N * 6; k++) {
+    const i = (Math.floor(rnd() * N) * N + Math.floor(rnd() * N)) * 4
+    const d = 40 + rnd() * 60
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.max(0, img.data[i] - d)
+  }
+  ctx.putImageData(img, 0, 0)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  surfaceCache.set(kind, tex)
+  return tex
+}
+
+/** Colour variation + bump + roughness variation from one surface texture. */
+function texturize(kind: SpiceKind, m: THREE.MeshPhysicalMaterial) {
+  const tex = surfaceTexture(kind)
+  m.map = tex
+  m.bumpMap = tex
+  m.bumpScale = SURFACES[kind].bump
+  m.roughnessMap = tex
+  // the map darkens on average; lift the base colour to compensate
+  m.color.multiplyScalar(1.18)
+  m.needsUpdate = true
+  return m
+}
+
 let cache: Record<SpiceKind, SpiceAsset> | null = null
 
 export function getSpiceAssets(): Record<SpiceKind, SpiceAsset> {
@@ -277,7 +365,7 @@ export function getSpiceAssets(): Record<SpiceKind, SpiceAsset> {
       parts: [
         {
           geometry: chilliGeometry(),
-          material: std({ color: '#a3170c', roughness: 0.32, clearcoat: 0.9, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: new THREE.Color('#ff5a2a') }),
+          material: std({ color: '#a3170c', roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.35, sheen: 0.4, sheenColor: new THREE.Color('#ff5a2a') }),
         },
         { geometry: chilliStemGeometry(), material: std({ color: '#7b7a2c', roughness: 0.7 }) },
       ],
@@ -329,6 +417,10 @@ export function getSpiceAssets(): Record<SpiceKind, SpiceAsset> {
       floatScale: 0.9,
       parts: [{ geometry: gingerGeometry(), material: std({ color: '#c9ad78', roughness: 0.9, sheen: 0.4, sheenColor: new THREE.Color('#f0dcaa') }) }],
     },
+  }
+  // physically based surface detail on every whole spice (stems keep a plain finish)
+  for (const [kind, asset] of Object.entries(cache) as [SpiceKind, SpiceAsset][]) {
+    texturize(kind, asset.parts[0].material as THREE.MeshPhysicalMaterial)
   }
   return cache as Record<SpiceKind, SpiceAsset>
 }

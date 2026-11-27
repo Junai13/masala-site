@@ -3,6 +3,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useState, type React
 import { Route, Routes, type Location } from 'react-router-dom'
 import { Footer } from './components/sections/Footer'
 import { qualityFor } from './components/three/quality'
+import { BackToTop } from './components/ui/BackToTop'
 import { CartDrawer } from './components/ui/CartDrawer'
 import { Cursor } from './components/ui/Cursor'
 import { Loader } from './components/ui/Loader'
@@ -16,6 +17,7 @@ import BlendsPage from './pages/BlendsPage'
 import CartPage from './pages/CartPage'
 import CheckoutPage from './pages/CheckoutPage'
 import ContactPage from './pages/ContactPage'
+import CreditsPage from './pages/CreditsPage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
 import ProductPage from './pages/ProductPage'
@@ -146,6 +148,7 @@ export default function App() {
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/credits" element={<CreditsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>
@@ -161,6 +164,7 @@ export default function App() {
       <CartDrawer />
       <PageTransition>{renderPage}</PageTransition>
       <Footer />
+      <BackToTop />
     </div>
   )
 }

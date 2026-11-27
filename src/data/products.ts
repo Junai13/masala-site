@@ -389,3 +389,13 @@ export const heroLineup = ['chilli', 'turmeric', 'coriander', 'garam-masala', 'p
 export const DEFAULT_PRODUCT_INDEX = 1
 
 export const formatPrice = (inr: number) => `₹${inr.toLocaleString('en-IN')}`
+
+/** Collections used by the footer and the shop's `?group=` filter. */
+export const productGroups = [
+  { id: 'ground', label: 'Ground Spices', match: (p: Product) => p.category === 'spice' && p.form === 'powder' },
+  { id: 'whole', label: 'Whole Spices', match: (p: Product) => p.category === 'spice' && p.form !== 'powder' },
+  { id: 'traditional', label: 'Traditional Masalas', match: (p: Product) => ['garam-masala', 'sambar-masala', 'rasam-powder'].includes(p.id) },
+  { id: 'signature', label: 'Signature Blends', match: (p: Product) => ['chicken-masala', 'mutton-masala', 'biryani-masala'].includes(p.id) },
+] as const
+
+export type ProductGroupId = (typeof productGroups)[number]['id']

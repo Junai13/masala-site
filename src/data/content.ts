@@ -3,31 +3,37 @@ export const processSteps = [
     title: 'Carefully Selected',
     text: 'It begins with the raw spice itself — chosen for colour, aroma and character before it ever reaches the mill.',
     icon: 'select',
+    photo: 'whole-spices',
   },
   {
     title: 'Traditional Sourcing',
     text: 'Spices are gathered from the regions that have grown them for generations, where soil and climate shape their flavour.',
     icon: 'source',
+    photo: 'spice-market',
   },
   {
     title: 'Cleaning & Processing',
     text: 'Every lot is cleaned, sorted and dried so that only the spice — nothing else — moves on to the next stage.',
     icon: 'clean',
+    photo: 'sorting',
   },
   {
     title: 'Grinding & Blending',
     text: 'Ground to the right texture and blended in balanced proportions, so each masala tastes the way it is meant to.',
     icon: 'grind',
+    photo: 'grinding',
   },
   {
     title: 'Quality Checking',
     text: 'Colour, aroma and texture are checked batch after batch, keeping every jar consistent with the last.',
     icon: 'check',
+    photo: 'spice-trays',
   },
   {
     title: 'Final Packaging',
     text: 'Sealed into our signature jars to hold in freshness and aroma — ready for your kitchen.',
     icon: 'pack',
+    photo: 'spice-jars',
   },
 ] as const
 

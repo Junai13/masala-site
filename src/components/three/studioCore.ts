@@ -1,9 +1,7 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { productById, type Product } from '../../data/products'
-import { seeded } from '../../lib/math'
 import { applyProductToJar, BOTTOM, CAP_TOP, createBottleMaterials, getBottleGeometry, LABEL_Y, type JarMaterials } from './jarParts'
-import { getSpiceAssets } from './spiceGeometries'
 
 /**
  * Product "photography" studio.
@@ -126,33 +124,15 @@ function buildStudio(): Studio | null {
   }
 }
 
+/**
+ * The jar is photographed alone (with its contact shadow). The real spice
+ * photography is composited behind it in the UI, so no CG spices appear in
+ * catalogue images.
+ */
 function dressSet(s: Studio, product: Product) {
   s.props.clear()
-  const assets = getSpiceAssets()
-  const rnd = seeded(product.id.length * 97 + product.name.charCodeAt(0))
-  const kinds = product.garnish
-  const whole = product.form !== 'powder'
-  const count = whole ? 22 : 9
-  for (let i = 0; i < count; i++) {
-    const kind = kinds[i % kinds.length]
-    const asset = assets[kind]
-    const g = new THREE.Group()
-    asset.parts.forEach((p) => g.add(new THREE.Mesh(p.geometry, p.material)))
-    // spread on the "table" around the jar's front, a couple leaning on it
-    const a = -Math.PI * 0.15 + rnd() * Math.PI * 1.3
-    const r = 0.85 + rnd() * (whole ? 0.75 : 0.9)
-    g.position.set(Math.cos(a) * r * 1.25, BOTTOM + 0.05 + rnd() * 0.05, Math.sin(a) * r * 0.9 + 0.35)
-    g.rotation.set(Math.PI / 2 + (rnd() - 0.5) * 0.6, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.8)
-    g.scale.setScalar(asset.floatScale * (whole ? 0.75 : 0.8) * (0.85 + rnd() * 0.3))
-    s.props.add(g)
-  }
-  // powder heap for powders; whole spices use a heap of their own seeds
-  s.heap.visible = true
+  s.heap.visible = false
   s.heapMat.color.set(product.powder)
-  s.heapMat.map = s.mats.fills[product.form]
-  s.heapMat.bumpMap = s.mats.fills[product.form]
-  s.heapMat.needsUpdate = true
-  s.heap.scale.setScalar(whole ? 0.75 : 1)
 }
 
 const cache = new Map<string, string>()

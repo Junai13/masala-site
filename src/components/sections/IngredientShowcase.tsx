@@ -1,13 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { ingredients } from '../../data/ingredients'
+import type { PhotoKey } from '../../data/photos'
+import { Photo } from '../ui/Photo'
 import { scene, subscribeScroll } from '../../lib/scene'
 import { scrollToTarget } from '../../lib/smoothScroll'
 import { ingredientIndex } from '../three/ingredientIndex'
 
+const ingredientPhoto: Partial<Record<string, PhotoKey>> = {
+  turmeric: 'turmeric',
+  chilli: 'chilli',
+  coriander: 'coriander',
+  pepper: 'pepper',
+  cinnamon: 'cinnamon',
+  cardamom: 'cardamom',
+}
+
 /**
- * Section 5 — The Power of Authentic Ingredients. A tall sticky stage; the 3D
- * spice carousel lives in the WebGL layer (right), while the editorial copy
- * (left) and the index rail swap in sync with it.
+ * Quality & sourcing — a tall sticky stage of macro photography of each
+ * whole spice (cross-fading, slow push-in) with drifting spice dust from the
+ * WebGL layer on top; the editorial copy and index rail swap in sync.
  */
 export function IngredientShowcase() {
   const [active, setActive] = useState(0)
@@ -44,17 +55,29 @@ export function IngredientShowcase() {
       {/* background layer — stays below the WebGL canvas */}
       <div aria-hidden className="absolute inset-0 bg-[#0d0806]">
         <div className="sticky top-0 h-svh overflow-hidden">
-          {ingredients.map((g, i) => (
-            <div
-              key={g.kind}
-              className="absolute inset-0 transition-opacity duration-1000"
-              style={{
-                opacity: i === active ? 1 : 0,
-                background: `radial-gradient(ellipse 50% 60% at ${scene.isMobile ? '50% 30%' : '68% 50%'}, ${g.glow}40, transparent 70%)`,
-              }}
-            />
-          ))}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.6))]" />
+          {/* macro photography of the real spice — right half on desktop, top on mobile */}
+          <div className="absolute inset-x-0 top-0 h-[62%] md:inset-y-0 md:left-auto md:right-0 md:h-full md:w-[60%]">
+            {ingredients.map((g, i) => (
+              <div
+                key={g.kind}
+                className="absolute inset-0 transition-[opacity,transform] duration-[1400ms] ease-[var(--ease-cinema)]"
+                style={{ opacity: i === active ? 1 : 0, transform: `scale(${i === active ? 1 : 1.06})` }}
+              >
+                <Photo
+                  k={ingredientPhoto[g.kind] ?? 'whole-spices'}
+                  decorative
+                  eager={i < 2}
+                  className="absolute inset-0"
+                  imgClassName="animate-[kenburns_18s_ease-in-out_infinite_alternate]"
+                  sizes="(min-width: 768px) 60vw, 100vw"
+                />
+              </div>
+            ))}
+            {/* blend the photo into the dark stage */}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0d0806] via-transparent to-[#0d0806]/50 md:bg-gradient-to-r md:from-[#0d0806] md:via-[#0d0806]/20 md:to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0d0806]/40 via-transparent to-[#0d0806]/70" />
+          </div>
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(0,0,0,0.55))]" />
         </div>
       </div>
 
@@ -97,7 +120,7 @@ export function IngredientShowcase() {
 
         {/* index rail */}
         <nav
-          className="absolute right-4 top-1/2 hidden -translate-y-1/2 items-stretch gap-4 sm:right-8 md:flex lg:right-12"
+          className="absolute right-4 top-1/2 hidden -translate-y-1/2 items-stretch gap-4 rounded-sm border border-cream/10 bg-[#0d0806]/70 px-5 py-4 backdrop-blur-md sm:right-8 md:flex lg:right-12"
           aria-label="Ingredients"
         >
           <div className="relative w-px bg-cream/10">

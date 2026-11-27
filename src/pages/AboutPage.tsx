@@ -7,9 +7,11 @@ import { ManufacturingSection } from '../components/sections/ManufacturingSectio
 import { WhyChooseUs } from '../components/sections/WhyChooseUs'
 import { Emblem } from '../components/ui/Logo'
 import { MagneticButton } from '../components/ui/MagneticButton'
+import { Photo } from '../components/ui/Photo'
 import { PageHeader } from '../components/ui/PageHeader'
 import { FadeUp, RevealText } from '../components/ui/RevealText'
 import { company } from '../data/company'
+import { productPhoto } from '../data/photos'
 import { spiceProducts } from '../data/products'
 import { scene } from '../lib/scene'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
@@ -87,11 +89,13 @@ function BrandStory() {
               <div
                 key={p.id}
                 className="story-dot absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2 text-center"
-                style={{ left: `${50 + Math.cos(a) * 42}%`, top: `${50 + Math.sin(a) * 42}%` }}
+                style={{ left: `${50 + Math.cos(a) * 41}%`, top: `${50 + Math.sin(a) * 41}%` }}
               >
-                <span
-                  className="h-5 w-5 rounded-full ring-1 ring-cream/20 sm:h-7 sm:w-7"
-                  style={{ background: `radial-gradient(circle at 35% 30%, #fff8, ${p.powder} 45%, ${p.powderDeep})` }}
+                <Photo
+                  k={productPhoto[p.id]}
+                  decorative
+                  sizes="80px"
+                  className="h-11 w-11 rounded-full ring-1 ring-gold/40 shadow-[0_8px_20px_rgba(0,0,0,0.5)] sm:h-16 sm:w-16"
                 />
                 <span className="hidden max-w-[6rem] text-[0.55rem] font-bold uppercase leading-tight tracking-[0.15em] text-cream/60 sm:block">{p.name}</span>
               </div>

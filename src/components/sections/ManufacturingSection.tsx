@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { processSteps } from '../../data/content'
 import { scene, subscribeScroll } from '../../lib/scene'
 import { RevealText } from '../ui/RevealText'
-import { ProcessIllustration } from './ProcessIcons'
+import { Photo } from '../ui/Photo'
 
 /**
  * Section 4 — From Farm to Flavour. On desktop the journey is a pinned
@@ -130,18 +130,23 @@ export function ManufacturingSection() {
               key={s.title}
               data-step={i}
               className={`group relative ${
-                horizontal ? 'grid h-[68vh] w-[min(30vw,460px)] shrink-0 grid-rows-[1fr_auto]' : 'grid gap-6 sm:grid-cols-[200px_1fr] sm:items-center'
+                horizontal ? 'grid h-[68vh] w-[min(30vw,460px)] shrink-0 grid-rows-[auto_1fr]' : 'grid gap-6 sm:grid-cols-[200px_1fr] sm:items-center'
               }`}
             >
-              <div className={`relative ${horizontal ? '' : 'h-44 sm:h-40'}`}>
+              <div className={`relative ${horizontal ? 'h-[44vh] pb-6' : 'h-56 sm:h-48'}`}>
                 <span
                   aria-hidden
                   className="display absolute -top-4 left-0 text-[clamp(6rem,11vw,11rem)] leading-none text-transparent [-webkit-text-stroke:1px_rgba(27,18,12,0.14)]"
                 >
                   0{i + 1}
                 </span>
-                <div className="relative h-full px-6 py-8 text-ink/80 [&_.accent]:text-ember">
-                  <ProcessIllustration icon={s.icon} />
+                <div className="reveal-photo relative ml-10 h-full overflow-hidden rounded-sm shadow-[0_30px_60px_-25px_rgba(27,18,12,0.55)] sm:ml-14">
+                  <Photo
+                    k={s.photo}
+                    className="h-full w-full"
+                    imgClassName="transition-transform duration-[1600ms] ease-[var(--ease-cinema)] group-hover:scale-105"
+                    sizes="(min-width: 1024px) 460px, 90vw"
+                  />
                 </div>
               </div>
               <div className="border-t border-ink/15 pt-6">
@@ -163,15 +168,13 @@ export function ManufacturingSection() {
   )
 }
 
+/** Wipes the step's photograph into view from the bottom. */
 function drawPanel(el: HTMLElement) {
-  const paths = el.querySelectorAll<SVGPathElement>('.draw')
+  const photo = el.querySelector<HTMLElement>('.reveal-photo')
+  if (!photo) return
   if (scene.reducedMotion) {
-    gsap.set(paths, { strokeDasharray: 1, strokeDashoffset: 0 })
+    gsap.set(photo, { clipPath: 'inset(0% 0 0 0)' })
     return
   }
-  gsap.fromTo(
-    paths,
-    { strokeDasharray: 1, strokeDashoffset: 1 },
-    { strokeDashoffset: 0, duration: 1.6, stagger: 0.08, ease: 'power2.inOut' },
-  )
+  gsap.fromTo(photo, { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.4, ease: 'expo.inOut' })
 }

@@ -8,12 +8,11 @@ import { seeded } from '../../lib/math'
 import { scene as globalScene } from '../../lib/scene'
 import { BottleMeshes } from './BottleMeshes'
 import { applyProductToJar, createBottleMaterials, getBottleGeometry } from './jarParts'
-import { getSpiceAssets } from './spiceGeometries'
 
 /**
  * Interactive product presentation: the same 12 SPICES jar, draggable,
- * with its whole spices orbiting and a puff of its powder whenever the
- * product changes. Used on Our Spices, Our Blend and product pages.
+ * with a puff of its powder whenever the product changes. Real spice
+ * photography sits behind the canvas in the page. Used on Our Spices, Our Blend and product pages.
  */
 
 function Jar({ product }: { product: Product }) {
@@ -69,61 +68,6 @@ function Jar({ product }: { product: Product }) {
   return (
     <group ref={root}>
       <BottleMeshes geo={geo} mats={mats} spinRef={spin} />
-    </group>
-  )
-}
-
-function Garnish({ product }: { product: Product }) {
-  const assets = getSpiceAssets()
-  const group = useRef<THREE.Group>(null)
-  const items = useMemo(() => {
-    const rnd = seeded(product.id.length * 31)
-    return Array.from({ length: 10 }, (_, i) => ({
-      kind: product.garnish[i % product.garnish.length],
-      angle: (i / 10) * Math.PI * 2 + rnd() * 0.4,
-      radius: 1.35 + rnd() * 0.55,
-      y: -1.2 + (i / 10) * 2.5 + (rnd() - 0.5) * 0.3,
-      spin: new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5),
-      scale: 0.75 + rnd() * 0.4,
-      phase: rnd() * 6,
-    }))
-  }, [product])
-  const refs = useRef<(THREE.Group | null)[]>([])
-  const appear = useRef({ v: 0 })
-
-  useEffect(() => {
-    appear.current.v = 0
-    gsap.to(appear.current, { v: 1, duration: 1, delay: 0.55, ease: 'back.out(1.6)' })
-  }, [product])
-
-  useFrame((st, dt) => {
-    const t = st.clock.elapsedTime
-    const m = globalScene.reducedMotion ? 0.15 : 1
-    items.forEach((it, i) => {
-      const g = refs.current[i]
-      if (!g) return
-      const a = it.angle + t * 0.14 * m
-      g.position.set(Math.cos(a) * it.radius, it.y + Math.sin(t * 0.8 + it.phase) * 0.1 * m, Math.sin(a) * it.radius * 0.7)
-      g.rotation.x += it.spin.x * dt * m
-      g.rotation.y += it.spin.y * dt * m
-      g.scale.setScalar(Math.max(0.0001, assets[it.kind].floatScale * it.scale * appear.current.v))
-    })
-  })
-
-  return (
-    <group ref={group}>
-      {items.map((it, i) => (
-        <group
-          key={`${product.id}-${i}`}
-          ref={(el) => {
-            refs.current[i] = el
-          }}
-        >
-          {assets[it.kind].parts.map((p, j) => (
-            <mesh key={j} geometry={p.geometry} material={p.material} />
-          ))}
-        </group>
-      ))}
     </group>
   )
 }
@@ -240,7 +184,6 @@ export default function ProductViewer3D({ product, className = '' }: { product: 
           <Lightformer form="ring" intensity={2.2} color="#ff7a2a" position={[0, 0, -6]} scale={4} />
         </Environment>
         <Jar product={product} />
-        <Garnish product={product} />
         <Puff product={product} />
         <OrbitControls
           enablePan={false}

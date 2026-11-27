@@ -1,10 +1,13 @@
 import { lazy, Suspense, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { MagneticButton } from '../components/ui/MagneticButton'
+import { Photo } from '../components/ui/Photo'
+import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
 import { ProductCard } from '../components/ui/ProductCard'
 import { ProductShot } from '../components/ui/ProductShot'
 import { QtyStepper } from '../components/ui/QtyStepper'
 import { company } from '../data/company'
+import { productPhoto } from '../data/photos'
 import { formatPrice, productById, products, STORAGE_NOTE } from '../data/products'
 import { cart } from '../lib/cart'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
@@ -13,7 +16,7 @@ import NotFoundPage from './NotFoundPage'
 const ProductViewer3D = lazy(() => import('../components/three/ProductViewer3D'))
 
 const formLabel = { powder: 'Ground powder', seeds: 'Whole seeds', whole: 'Whole spice' } as const
-type View = '3d' | 0 | 1 | 2
+type View = '3d' | 0 | 1 | 2 | 'photo'
 
 export default function ProductPage({ webgl }: { webgl: boolean }) {
   const { id = '' } = useParams()
@@ -59,19 +62,25 @@ function ProductDetail({ id, webgl }: { id: string; webgl: boolean }) {
           {/* gallery */}
           <div className="lg:sticky lg:top-24 lg:self-start">
             <div className="relative aspect-[4/5] overflow-hidden rounded-sm border border-cream/[0.06] bg-[#100a07]">
-              <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(ellipse 60% 55% at 50% 55%, ${product.powder}45, transparent 70%)` }} />
-              {view === '3d' ? (
-                <Suspense fallback={<ProductShot id={product.id} className="absolute inset-0 h-full w-full" />}>
-                  <ProductViewer3D product={product} className="absolute inset-0" />
-                </Suspense>
+              {view === 'photo' ? (
+                <Photo k={productPhoto[product.id]} className="absolute inset-0" eager sizes="(min-width: 1024px) 50vw, 100vw" />
               ) : (
-                <ProductShot id={product.id} angle={view} className="absolute inset-0 h-full w-full" />
+                <>
+                  <PhotoBackdrop k={productPhoto[product.id]} dim={0.5} blur={3} />
+                  {view === '3d' ? (
+                    <Suspense fallback={<ProductShot id={product.id} className="absolute inset-0 h-full w-full" />}>
+                      <ProductViewer3D product={product} className="absolute inset-0" />
+                    </Suspense>
+                  ) : (
+                    <ProductShot id={product.id} angle={view} className="absolute inset-0 h-full w-full" />
+                  )}
+                </>
               )}
               {view === '3d' && (
                 <p className="pointer-events-none absolute bottom-4 left-4 text-[0.6rem] font-bold uppercase tracking-[0.3em] text-cream/40">Drag to turn · 360° view</p>
               )}
             </div>
-            <div className="mt-3 grid grid-cols-4 gap-3" role="tablist" aria-label="Product images">
+            <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3" role="tablist" aria-label="Product images">
               {webgl && (
                 <button
                   role="tab"
@@ -93,9 +102,20 @@ function ProductDetail({ id, webgl }: { id: string; webgl: boolean }) {
                   onClick={() => setView(a)}
                   className={`relative aspect-square overflow-hidden rounded-sm border bg-[#120b07] ${view === a ? 'border-gold' : 'border-cream/10 hover:border-cream/30'}`}
                 >
-                  <ProductShot id={product.id} angle={a} className="h-full w-full" />
+                  <Photo k={productPhoto[product.id]} decorative sizes="120px" className="absolute inset-0" imgClassName="brightness-[0.45] blur-[1px]" />
+                  <ProductShot id={product.id} angle={a} className="relative h-full w-full" />
                 </button>
               ))}
+              <button
+                role="tab"
+                aria-selected={view === 'photo'}
+                aria-label={`Photograph of ${product.name.toLowerCase()} ingredients`}
+                onClick={() => setView('photo')}
+                className={`relative aspect-square overflow-hidden rounded-sm border ${view === 'photo' ? 'border-gold' : 'border-cream/10 hover:border-cream/30'}`}
+              >
+                <Photo k={productPhoto[product.id]} decorative sizes="120px" className="absolute inset-0" />
+                <span className="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-center text-[0.5rem] font-bold uppercase tracking-[0.2em] text-cream/85">Spice</span>
+              </button>
             </div>
           </div>
 

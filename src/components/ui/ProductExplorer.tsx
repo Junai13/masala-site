@@ -2,10 +2,13 @@ import { useGSAP } from '@gsap/react'
 import { gsap } from 'gsap'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { productPhoto } from '../../data/photos'
 import { formatPrice, type Product } from '../../data/products'
 import { cart } from '../../lib/cart'
 import { scene } from '../../lib/scene'
 import { MagneticButton } from './MagneticButton'
+import { Photo } from './Photo'
+import { PhotoBackdrop } from './PhotoBackdrop'
 import { ProductShot } from './ProductShot'
 
 const ProductViewer3D = lazy(() => import('../three/ProductViewer3D'))
@@ -47,12 +50,8 @@ export function ProductExplorer({ list, webgl }: { list: Product[]; webgl: boole
         {/* stage */}
         <div className="lg:sticky lg:top-24 lg:h-[calc(100svh-7rem)] lg:self-start">
           <div className="relative h-[62svh] min-h-[420px] overflow-hidden rounded-sm border border-cream/[0.06] bg-[#100a07] lg:h-full">
-            <div
-              aria-hidden
-              className="absolute inset-0 transition-[background] duration-1000"
-              style={{ background: `radial-gradient(ellipse 55% 55% at 50% 52%, ${product.powder}45, transparent 70%)` }}
-            />
-            <div aria-hidden className="beam absolute -top-[20%] left-1/2 h-[120%] w-[120%] -translate-x-1/2 opacity-70" />
+            <PhotoBackdrop k={productPhoto[product.id]} dim={0.5} blur={3} />
+            <div aria-hidden className="beam absolute -top-[20%] left-1/2 h-[120%] w-[120%] -translate-x-1/2 opacity-50" />
             {webgl ? (
               <Suspense fallback={<ProductShot id={product.id} className="absolute inset-0 h-full w-full" />}>
                 <ProductViewer3D product={product} className="absolute inset-0" />
@@ -60,9 +59,16 @@ export function ProductExplorer({ list, webgl }: { list: Product[]; webgl: boole
             ) : (
               <ProductShot id={product.id} className="absolute inset-0 h-full w-full" />
             )}
-            <p className="pointer-events-none absolute bottom-5 left-5 text-[0.6rem] font-bold uppercase tracking-[0.3em] text-cream/40">
+            <p className="pointer-events-none absolute bottom-5 left-5 text-[0.6rem] font-bold uppercase tracking-[0.3em] text-cream/55">
               {webgl ? 'Drag to turn the jar' : product.name}
             </p>
+            {/* the real spice, in focus */}
+            <figure className="pointer-events-none absolute bottom-5 right-5 w-[34%] max-w-[220px] overflow-hidden rounded-sm border border-gold/30 shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
+              <Photo k={productPhoto[product.id]} key={product.id} className="aspect-[4/3]" sizes="220px" />
+              <figcaption className="bg-black/60 px-2.5 py-1.5 text-[0.55rem] font-bold uppercase tracking-[0.2em] text-cream/75 backdrop-blur-sm">
+                The real thing
+              </figcaption>
+            </figure>
             <p className="pointer-events-none absolute right-5 top-5 font-brand text-xs tracking-[0.3em] text-gold">
               {String(index + 1).padStart(2, '0')} <span className="text-cream/30">/ {String(list.length).padStart(2, '0')}</span>
             </p>
@@ -146,13 +152,9 @@ export function ProductExplorer({ list, webgl }: { list: Product[]; webgl: boole
                       active ? 'border-gold/70' : 'border-cream/[0.06] hover:border-cream/25'
                     }`}
                   >
-                    <div
-                      aria-hidden
-                      className="absolute inset-0 opacity-60 transition-opacity duration-500 group-hover:opacity-100"
-                      style={{ background: `radial-gradient(ellipse 70% 60% at 50% 55%, ${p.powder}35, transparent 70%)` }}
-                    />
+                    <Photo k={productPhoto[p.id]} decorative sizes="160px" className="absolute inset-0" imgClassName="brightness-[0.45] blur-[1.5px] transition-[filter] duration-700 group-hover:brightness-[0.7] group-hover:blur-0" />
                     <ProductShot id={p.id} className="relative aspect-[4/5] w-full transition-transform duration-700 group-hover:scale-105" />
-                    <span className="relative block px-2.5 pb-3 text-[0.68rem] font-semibold leading-tight text-cream/80">{p.name}</span>
+                    <span className="relative block bg-gradient-to-t from-black/80 to-transparent px-2.5 pb-3 pt-4 text-[0.68rem] font-semibold leading-tight text-cream">{p.name}</span>
                     {active && <span className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: p.powder }} />}
                   </button>
                 )

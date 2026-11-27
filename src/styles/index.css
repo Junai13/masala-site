@@ -152,6 +152,11 @@
 .steam path:nth-child(2) { animation-delay: 1.2s; }
 .steam path:nth-child(3) { animation-delay: 2.4s; }
 
+@keyframes kenburns {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to { transform: scale(1.14) translate3d(-1.5%, -1%, 0); }
+}
+
 @keyframes slow-spin {
   to { transform: rotate(360deg); }
 }
@@ -166,14 +171,13 @@
   animation: shimmer 6s linear infinite;
 }
 
-[data-step] .draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+[data-step] .reveal-photo {
+  clip-path: inset(100% 0 0 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-step] .draw {
-    stroke-dashoffset: 0;
+  [data-step] .reveal-photo {
+    clip-path: none;
   }
   *,
   *::before,

@@ -30,6 +30,7 @@ On Windows PowerShell, if `npm` is blocked by the execution policy, use `npm.cmd
 | `/shop/:id` | **Product detail.** 3D view and three studio images, pack sizes, quantity, add to cart or buy now |
 | `/cart`, `/checkout` | Cart (saved in the browser) and checkout |
 | `/contact` | **Contact.** Form, address, email and phone, a map placeholder, social links |
+| `/credits` | Photo credits (required attribution for the photography) |
 
 ## Before going live: replace the placeholders
 
@@ -63,7 +64,8 @@ src/
 ```
 
 - **One jar identity everywhere:** the scroll film, product viewers and catalogue images all use the same geometry, label and materials. Seeds and whole spices get a seed-textured fill instead of powder.
-- **Product images are rendered, not downloaded.** The studio renders each product at three angles (front, three-quarter, back label) with its own spices, on demand, and caches them. If you get real product photography later, replace `ProductShot` with `<img>` tags.
+- **Real spice photography:** 26 photographs (spices, dishes, process) live in `public/images/photos/` as WebP in two sizes, `<key>.webp` (1280px) and `<key>-sm.webp` (640px). They are registered in [src/data/photos.ts](src/data/photos.ts) and credited on the `/credits` page, as their Wikimedia Commons licences (CC BY / CC BY-SA / CC0) require. To use your own photography, replace a file with one of the same name and update its credit in `src/data/photoCredits.ts`.
+- **Jar renders over real photos:** the studio renders the 3D jar at three angles, and the UI composites it over the real photo of that spice. Product pages also include the spice photo itself in the gallery.
 - **No external 3D assets:** everything is procedural.
 
 ## Deploying
@@ -79,4 +81,6 @@ This is a single-page app with client-side routing, so the host must serve `inde
 - Quality tiers (desktop / mobile / low-power) set particle counts and DPR, and Drei's `PerformanceMonitor` lowers DPR adaptively.
 - `prefers-reduced-motion` turns off smooth scrolling, the custom cursor, auto-playing hero transitions and long animations.
 - Without WebGL, every product falls back to an SVG jar illustration.
+- A floating back-to-top button appears after about 300px of scroll on every page, with a gold ring that shows how far down the page you are.
 - Keyboard: skip link, visible focus, arrow-key tabs, Escape closes the menu and the cart. Forms have labelled fields and inline errors.
+
